@@ -1,30 +1,88 @@
 rules_version = '2';
-// Who can use the site: one document per person in "members", named by their Google email,
-// with { id: "<their id in the notes>", owner: true|false }. Only the owner can add or remove people.
+// Every person on the team (a document in "members", named by their Google email, with
+// { id: "<their id in the notes>", owner: true|false }) has their own desk in desks/<desk id>.
+// The desk's owner decides who else gets in: anyone with the link (link: "none" | "view" | "edit")
+// and people by email (people: { "<email>": "view" | "edit" }). Seeing needs no account (anonymous
+// sign-in); changing anything needs Google.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.email is string && request.auth.token.email_verified == true; }
-    function entry() { return /databases/$(database)/documents/members/$(request.auth.token.email); }
-    function isMember() { return signedIn() && exists(entry()); }
-    function myId() { return get(entry()).data.id; }
-    function isOwner() { return isMember() && get(entry()).data.owner == true; }
+    function authed() { return request.auth != null; }
+    function google() {
+      return authed() && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email is string && request.auth.token.email_verified == true;
+    }
+    function email() { return request.auth.token.email.lower(); }
+    function entryPath() { return /databases/$(database)/documents/members/$(email()); }
+    function isMember() { return google() && exists(entryPath()); }
+    function memberId() { return get(entryPath()).data.id; }
+    function isTeamOwner() { return isMember() && get(entryPath()).data.get('owner', false) == true; }
+    // the id a person writes with: their team id, or g_<uid> (Google, not on the team), or a_<uid> (no account)
+    function me() {
+      return isMember() ? memberId() : (google() ? 'g_' + request.auth.uid : 'a_' + request.auth.uid);
+    }
 
-    match /members/{email} {
-      allow read: if isMember() || (signedIn() && request.auth.token.email == email);
-      allow write: if isOwner();
+    function deskData(d) { return get(/databases/$(database)/documents/desks/$(d)).data; }
+    function personRole(k) { return google() ? k.get('people', {}).get(email(), 'none') : 'none'; }
+    function roleIn(k) {
+      return (isMember() && k.owner == memberId()) ? 'owner'
+        : (google() && (personRole(k) == 'edit' || k.get('link', 'none') == 'edit')) ? 'edit'
+        : (k.get('link', 'none') in ['view', 'edit'] || personRole(k) == 'view') ? 'view'
+        : 'none';
     }
-    // each person's own corner: bubbles, desk notes, private reminders
+    function canView(d) { return authed() && exists(/databases/$(database)/documents/desks/$(d)) && roleIn(deskData(d)) != 'none'; }
+    function canEdit(d) { return authed() && exists(/databases/$(database)/documents/desks/$(d)) && roleIn(deskData(d)) in ['owner', 'edit']; }
+    function validDesk(k) {
+      return k.keys().hasOnly(['owner', 'ownerName', 'name', 'link', 'people', 'legacy', 'at'])
+        && k.owner is string && k.name is string && k.name.size() <= 80
+        && k.get('ownerName', '') is string && k.get('ownerName', '').size() <= 80
+        && k.link in ['none', 'view', 'edit']
+        && k.people is map && k.people.size() <= 300 && k.people.values().hasOnly(['view', 'edit']);
+    }
+
+    match /members/{em} {
+      allow get: if google() && (em == email() || isMember());
+      allow list: if isMember();
+      allow write: if isTeamOwner();
+    }
+    // which desk is yours
+    match /homes/{mid} {
+      allow read: if isMember() && mid == memberId();
+      allow write: if isMember() && mid == memberId() && request.resource.data.desk is string;
+    }
+    // name and photo; whoever can see a desk can look up the people on it
+    match /profiles/{pid} {
+      allow get: if authed();
+      allow list: if isMember();
+      allow write: if google() && pid == me()
+        && request.resource.data.keys().hasOnly(['name', 'avatarUrl', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.get('avatarUrl', '') is string && request.resource.data.get('avatarUrl', '').size() <= 2000;
+    }
+    // desks shared with you, so they show in your menu; written by the desk's owner
+    match /shares/{em}/desks/{d} {
+      allow read: if google() && em == email();
+      allow write: if isMember() && exists(/databases/$(database)/documents/desks/$(d)) && deskData(d).owner == memberId();
+    }
+
+    match /desks/{d} {
+      allow get: if authed() && roleIn(resource.data) != 'none';
+      allow create: if isMember() && request.resource.data.owner == memberId() && validDesk(request.resource.data);
+      allow update: if isMember() && resource.data.owner == memberId()
+        && request.resource.data.owner == resource.data.owner && validDesk(request.resource.data);
+      // everything on the desk; priv_<id> is one person's private corner (reminders, messages to themselves)
+      match /{col}/{rest=**} {
+        allow read: if col.matches('priv_.*') ? (col == 'priv_' + me() && canView(d)) : canView(d);
+        allow write: if col.matches('priv_.*') ? (google() && col == 'priv_' + me() && canView(d)) : canEdit(d);
+      }
+    }
+
+    // the board from before the desks: the team can still read it (it is copied into a desk once), nobody writes it
     match /data/users/{mid}/{rest=**} {
-      allow read, write: if isMember() && myId() == mid;
+      allow read: if isMember() && mid == memberId();
     }
-    // name and photo of each person; everyone in the team reads them, each one writes their own
-    match /profiles/{mid} {
-      allow read: if isMember();
-      allow write: if isMember() && myId() == mid;
-    }
-    // everything else is shared by the team
     match /{col}/{rest=**} {
-      allow read, write: if isMember() && !(col in ['members', 'data', 'profiles']);
+      allow read: if isMember() && col in ['tickets', 'comments', 'links', 'events', 'meta', 'requests', 'messages',
+        'sheets', 'canvas', 'venns', 'ties', 'groups', 'notes', 'blocks', 'team'];
     }
   }
 }

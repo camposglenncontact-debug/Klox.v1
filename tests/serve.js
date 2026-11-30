@@ -21,17 +21,19 @@ function claims(h) { // decode (not verify) the Firebase token, like Supabase wo
   const m = /^Bearer (.+)$/.exec(h || ''); if (!m) return null;
   try { return JSON.parse(Buffer.from(m[1].split('.')[1], 'base64url').toString()); } catch { return null; }
 }
-const ALLOW = new Set((process.env.TEAM || 'carlos@test.com,ana@test.com').split(','));
 http.createServer((q, r) => {
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization,apikey,content-type,x-upsert,cache-control,range', 'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS', 'Access-Control-Expose-Headers': 'content-range,content-length' };
   if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end(); }
   const u = new URL(q.url, 'http://x');
   if (u.pathname === '/_log') { r.writeHead(200, { ...cors, 'Content-Type': 'application/json' }); return r.end(JSON.stringify({ log: LOG, ids: [...STORE.keys()] })); }
   const c = claims(q.headers.authorization); LOG.push({ m: q.method, p: u.pathname, email: c && c.email, key: q.headers.apikey, range: q.headers.range || null });
-  const ok = c && ALLOW.has(c.email) && q.headers.apikey === 'sb_publishable_TEST';
+  /* same as supabase-escritorios.sql: any Klox session sees, a Google account uploads, the team deletes */
+  const key = q.headers.apikey === 'sb_publishable_TEST', klox = !!(c && key && c.iss === 'https://securetoken.google.com/demo-klox' && c.aud === 'demo-klox');
+  const google = klox && c.email_verified === true && c.firebase && c.firebase.sign_in_provider === 'google.com';
+  const ok = klox;
   let m;
   if (q.method === 'POST' && (m = /^\/storage\/v1\/object\/archivos\/([0-9a-f]{32})$/.exec(u.pathname))) {
-    if (!ok) { r.writeHead(403, { ...cors, 'Content-Type': 'application/json' }); return r.end('{"message":"new row violates row-level security policy"}'); }
+    if (!google) { r.writeHead(403, { ...cors, 'Content-Type': 'application/json' }); return r.end('{"message":"new row violates row-level security policy"}'); }
     const parts = []; q.on('data', d => parts.push(d)); q.on('end', () => { STORE.set(m[1], { type: q.headers['content-type'], body: Buffer.concat(parts) }); r.writeHead(200, { ...cors, 'Content-Type': 'application/json' }); r.end(JSON.stringify({ Key: 'archivos/' + m[1] })); });
     return;
   }

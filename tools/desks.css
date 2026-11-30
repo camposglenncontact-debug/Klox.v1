@@ -1,0 +1,33 @@
+
+/* web propia: desk name, role and Compartir in the top bar */
+.deskbar .db-l{display:flex;align-items:center;gap:8px;min-width:0}
+.db-desk{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:min(42vw,340px);height:26px;margin-left:-8px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:var(--fg);font:600 13px var(--font-body);cursor:pointer}
+.db-desk:hover{background:var(--field)}
+.db-desk .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.db-desk svg{width:13px;height:13px;flex:none;opacity:.65}
+.db-role{flex:none;font:500 11.5px var(--font-body);color:var(--fg-soft);padding:2px 9px;border-radius:999px;background:var(--field);white-space:nowrap}
+.db-share{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;height:26px;flex:none;padding:0 12px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 12.5px var(--font-body);cursor:pointer}
+.db-share svg{width:15px;height:15px;flex:none}
+.db-share.alt{background:var(--field);color:var(--fg)}
+.db-share:hover{filter:brightness(1.06)}
+.db-desk[hidden],.db-role[hidden],.db-share[hidden]{display:none}
+.db-desk:focus-visible,.db-share:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spop .sh-row{display:flex;gap:8px;align-items:center}
+.spop .sh-row input{flex:1;min-width:0}
+.spop .sh-row select{width:auto;flex:none}
+.spop .sh-row .btn{flex:none}
+.spop .sh-add{border:1px solid var(--edge-low);background:var(--field)}
+.spop .sh-seg{align-self:flex-start}
+.spop .sh-list small svg{width:13px;height:13px;flex:none}
+.spop .sh-av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--field);color:var(--fg-soft);font:600 14px var(--font-body)}
+@media (max-width:720px){
+  .deskbar{gap:8px}
+  .db-share .t,.db-role,.db-team .tb-t,#deskDate{display:none}
+  .db-share{padding:0 8px}
+  .db-share.alt{padding:0 10px}
+  .db-desk{max-width:32vw}
+  .spop .sh-inv{flex-wrap:wrap}
+  .spop .sh-inv input{flex-basis:100%}
+  .spop .sh-seg{align-self:stretch}
+  .spop .sh-seg button{flex:1;justify-content:center}
+}

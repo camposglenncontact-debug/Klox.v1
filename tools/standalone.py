@@ -43,8 +43,44 @@ sub("function gsRetry(b){\n",
 # Personalizar: who is signed in, and sign out
 sub("      h('div',{class:'field'},h('label',{class:'lbl',for:'c_alias',text:'Tu apodo en el equipo'}),alias));",
     "      h('div',{class:'field'},h('label',{class:'lbl',for:'c_alias',text:'Tu apodo en el equipo'}),alias),\n"
-    "      window.APP_SITE?.standalone?h('div',{class:'block-sec'},h('span',{class:'lbl',text:'Tu cuenta'}),h('p',{class:'hint',text:'Entraste como '+(APP_SITE.email()||'')}),\n"
-    "        h('button',{class:'btn',type:'button',style:'align-self:flex-start',onclick:()=>APP_SITE.signOut(),text:'Cerrar sesión'})):null);")
+    "      window.APP_SITE?.standalone?h('div',{class:'block-sec'},h('span',{class:'lbl',text:'Tu cuenta'}),\n"
+    "        APP_SITE.anon()?[h('p',{class:'hint',text:'Estás viendo sin iniciar sesión.'}),h('button',{class:'btn',type:'button',style:'align-self:flex-start',onclick:()=>APP_SITE.signInGoogle(),text:'Entrar con Google'})]\n"
+    "        :[h('p',{class:'hint',text:'Entraste como '+(APP_SITE.email()||'')}),h('button',{class:'btn',type:'button',style:'align-self:flex-start',onclick:()=>APP_SITE.signOut(),text:'Cerrar sesión'})]):null);")
+
+
+# ---------- desks: each person has their own; the link (?d=<id>) says which one ----------
+# local copies are kept per desk (the look of the page, prefs3/prefs4, stays the same on all of them);
+# where windows sit is shared by everyone on the desk
+sub("""const store = {
+  get(k,d){try{const v=localStorage.getItem('rdi:'+k);return v==null?d:JSON.parse(v)}catch{return d}},
+  set(k,v){try{localStorage.setItem('rdi:'+k,JSON.stringify(v));return true}catch{return false}}
+};""",
+"""const SKEY=k=>'rdi:'+(window.APP_SITE?.ns&&!/^(prefs3|prefs4|hintSeen2)$/.test(k)?APP_SITE.ns+':':'')+k;
+const SITE_RO=()=>!!window.APP_SITE?.standalone&&S.canWrite===false;
+const roNote=()=>!window.APP_SITE?.standalone?"Tienes acceso de solo lectura a este tablero.":APP_SITE.anon()?'Estás viendo este escritorio sin iniciar sesión.':'Solo puedes ver este escritorio.';
+const store = {
+  get(k,d){try{const v=localStorage.getItem(SKEY(k));return v==null?d:JSON.parse(v)}catch{return d}},
+  set(k,v){if(k==='pos') window.APP_SITE?.layout?.save(v); try{localStorage.setItem(SKEY(k),JSON.stringify(v));return true}catch{return false}}
+};""")
+sub("const WIDG=new Map(); let ZTOP=1;",
+    "const WIDG=new Map(); let ZTOP=1;\n"
+    "window.APP_SITE?.layout?.attach({apply:p=>{ Object.assign(POS,p); try{ localStorage.setItem(SKEY('pos'),JSON.stringify(POS)); }catch{}\n"
+    "  for(const [k,el] of WIDG){ const q=POS[k]; if(q){ el.style.left=(q.x*100)+'%'; el.style.top=(q.y*100)+'%'; } } kickTies(); }});")
+sub("'Tienes acceso de solo lectura a este tablero.'", "roNote()", 2)
+# who can only look doesn't change the desk's bubbles or post-its
+sub("  store.set('bub',BUB.list); if(!S.me?.id||!S.db) return;", "  store.set('bub',BUB.list); if(!S.me?.id||!S.db||SITE_RO()) return;")
+sub("  store.set('stk',STK.list); if(!S.me?.id||!S.db) return;", "  store.set('stk',STK.list); if(!S.me?.id||!S.db||SITE_RO()) return;")
+sub("function stkPut(id,patch){ ", "function stkPut(id,patch){ if(SITE_RO()) return; ")
+sub("function stkAdd(t,extra={}){", "function stkAdd(t,extra={}){ if(SITE_RO()) return null;")
+sub("async function stkAddImages(files,cx,cy){", "async function stkAddImages(files,cx,cy){ if(SITE_RO()) return;")
+sub("function stkDock(){", "function stkDock(){ if(SITE_RO()) return null;")
+sub("const id=el.dataset.id, s=STK.list[id]; if(!s) return; e.preventDefault();", "const id=el.dataset.id, s=STK.list[id]; if(!s||SITE_RO()) return; e.preventDefault();")
+sub("if(STK.list[id]?.t!=='note') return; STK.sel=id; STK.edit=id; stkRender(); });", "if(STK.list[id]?.t!=='note'||SITE_RO()) return; STK.sel=id; STK.edit=id; stkRender(); });")
+
+# top bar: the desk's name (menu to go to other desks) and the Compartir button
+sub("$('#teamBtn').onclick=e=>openTeam(e.currentTarget);",
+    "$('#teamBtn').onclick=e=>openTeam(e.currentTarget);\n" + pathlib.Path(__file__).with_name('desks.js').read_text() + "if(window.APP_SITE?.standalone) siteBar();\n")
+sub("</style>", pathlib.Path(__file__).with_name('desks.css').read_text() + "</style>")
 
 assert '/_blob/' not in s
 head = ('<!doctype html><html lang="es"><head><meta charset="utf-8">'
