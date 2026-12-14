@@ -45,6 +45,10 @@ Configuración en los servicios:
 - **Firestore → Reglas**: pegar `firestore.rules`.
 - **Supabase → SQL Editor**: correr `supabase.sql` (necesita la tabla `equipo`, que tiene los correos y por eso no está en este repositorio).
 
+## Notas ocultas (el ojito)
+
+El dueño de un escritorio puede ocultar una nota con el ojito (junto al candado, en el menú ⋯ de la nota o en Compartir → "Qué notas ven los demás"). La nota y todo lo de adentro (pestañas, tarjetas, comentarios, eventos, hojas, canvas, Venn, guías de estilo y sus hilos) se mueve a colecciones `h_<nombre>` dentro del escritorio, y las reglas solo dejan que el dueño las lea o escriba: a quien edita o mira con el link no le llega nada. Una nota oculta sale de su grupo y no puede entrar a uno. `meta/hidmax` guarda el número de BUG y TAREA más alto oculto para que nadie repita uno.
+
 ## Pasar las notas de claude.ai
 
 Abre la web con `#importar` al final (`…/Klox.v1/#importar`), elige el archivo `.klox` y dale a "Pasar todo". Las notas entran a tu escritorio, y las personas del archivo quedan con permiso de editarlo. Solo se puede pasar a tu propio escritorio.
@@ -70,5 +74,7 @@ cd tools && npm install && npm run emulators   # en otra terminal
 node tests/serve.js                            # en otra terminal
 node tests/e2e.js      # escritorios, compartir, visitantes, permisos, imágenes
 node tests/legacy.js   # el tablero de antes pasa al escritorio del dueño
+node tests/tareas.js   # tablero de tareas, marcos del canvas, guía de estilo
+node tests/ojito.js    # notas ocultas: a los demás no les llega nada
 KLOX_FILE=archivo.klox KLOX_OWNER=<id dueño del archivo> node tests/imp.js
 ```

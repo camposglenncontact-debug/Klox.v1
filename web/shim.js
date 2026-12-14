@@ -205,7 +205,7 @@
     }, () => location.reload());
     if (D.legacy && member) moveMyLegacyCorner().catch(() => {});
     watchProfiles();
-    await Promise.all([blobWorker(), layoutFirst()]);
+    await Promise.all([blobWorker(), layoutFirst(), watchHidden()]);
     if (/^#importar\b/.test(location.hash)){ importer(); return; } // the board waits until the import is done
     hideGate();
     sessionResolve(ME);
@@ -247,6 +247,7 @@
   }
   const LOCAL_GLOBAL = /^(prefs3|prefs4|hintSeen2)$/;   // the page's local keys that are the same on every desk
   const SHARED = ['tickets','comments','links','events','meta','requests','messages','sheets','canvas','venns','ties','groups','notes','blocks','team'];
+  const DESK_COLS = [...SHARED, 'styles'];         // what a desk holds today (the board from before the desks had no style guides)
   async function commitAll(writes){ for (let i = 0; i < writes.length; i += 400){ const b = FB.writeBatch(FS); writes.slice(i, i + 400).forEach(([p, d]) => b.set(ref(p), d)); await b.commit(); } }
   async function moveLegacyBoard(id){
     const w = [];
@@ -350,6 +351,146 @@
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'need-token') sendToken(); });
 
+  /* ---------- hidden notes (the eye): only the desk's owner sees them ----------
+     A hidden note and everything in it (tabs, cards, comments, links, events, sheets, canvas, Venn diagrams,
+     style guides and its threads) lives in h_<collection> instead of <collection>. The rules let only the
+     desk's owner read or write h_*, so nobody else's browser even receives it; the owner's page sees both, merged. */
+  const HIDEABLE = ['notes', 'blocks', 'tickets', 'comments', 'links', 'events', 'ties', 'sheets', 'canvas', 'venns', 'styles'];
+  const BY_BLOCK = new Set(['sheets', 'canvas', 'venns', 'styles']);   // one doc per tab, named by the tab's id
+  const LEGACY_NOTE = 'incidencias', LEGACY_BLOCK = 'k-incidencias';     // cards from before tabs carry no blockId
+  const HID = { on: false, docs: {}, pend: {}, subs: new Set(), max: { t: 0, e: 0 }, ready: null, maxSubs: new Set() };
+  HIDEABLE.forEach(c => { HID.docs[c] = new Map(); HID.pend[c] = new Map(); });
+  const ownerHere = () => !!D && D.role === 'owner' && !!ME && !ME.anon && ME.member;
+  function isHid(col, id){ const p = HID.pend[col] && HID.pend[col].get(id); return p ? p.hidden : !!HID.docs[col] && HID.docs[col].has(id); }
+  /* where the owner's write goes: with the note it belongs to */
+  function goesHidden(col, id, data, full){
+    if (isHid(col, id)) return true;
+    if (BY_BLOCK.has(col)) return isHid('blocks', id);
+    const d = isPlain(data) ? data : {};
+    const has = k => typeof d[k] === 'string' && !!d[k];
+    switch (col){
+      case 'blocks': return has('noteId') && isHid('notes', d.noteId);
+      case 'tickets': return (has('blockId') || full) && isHid('blocks', d.blockId || LEGACY_BLOCK);
+      case 'events': return has('blockId') && isHid('blocks', d.blockId);
+      case 'comments': return has('ticketId') && isHid('tickets', d.ticketId);
+      case 'links': return (has('a') && isHid('tickets', d.a)) || (has('b') && isHid('tickets', d.b));
+      case 'ties': return (has('a') && isHid('notes', d.a)) || (has('b') && isHid('notes', d.b));
+    }
+    return false;
+  }
+  /* the newest card and task numbers among hidden things, so nobody else repeats a BUG-### or TAREA-### */
+  const numMax = list => list.reduce((m, d) => Math.max(m, Number(d && d.num) || 0), 0);   // list of doc data
+  function watchHidden(){
+    FB.onSnapshot(ref(`desks/${DESK}/meta/hidmax`), s => {
+      const v = s.exists() ? s.data() : {}; HID.max = { t: Number(v.t) || 0, e: Number(v.e) || 0 };
+      HID.maxSubs.forEach(f => { try { f(); } catch {} });
+    }, () => {});
+    if (!ownerHere()) return Promise.resolve();
+    HID.on = true;
+    let left = HIDEABLE.length, first;
+    const p = new Promise(r => first = r);
+    HIDEABLE.forEach(c => {
+      let got = false; const once = () => { if (!got){ got = true; if (--left === 0) first(); } };
+      FB.onSnapshot(FB.collection(FS, `desks/${DESK}/h_${c}`), s => {
+        const m = new Map(); s.docs.forEach(d => m.set(d.id, snapOf(d))); HID.docs[c] = m; once();
+        if (c === 'tickets' || c === 'events') bumpMax();
+        HID.subs.forEach(f => { try { f(c); } catch {} });
+      }, () => once());
+    });
+    return Promise.race([p, new Promise(r => setTimeout(r, 5000))]);
+  }
+  function bumpMax(){
+    const t = numMax([...HID.docs.tickets.values()].map(d => d.data())), e = numMax([...HID.docs.events.values()].map(d => d.data()));
+    if (t > HID.max.t || e > HID.max.e){
+      HID.max = { t: Math.max(t, HID.max.t), e: Math.max(e, HID.max.e) };
+      FB.setDoc(ref(`desks/${DESK}/meta/hidmax`), { ...HID.max, at: Date.now() }, { merge: true }).catch(() => {});
+    }
+  }
+  function mergedList(col, vis){
+    const out = new Map();
+    for (const d of vis) out.set(d.id, d);
+    for (const [id, d] of HID.docs[col]) out.set(id, d);        // for a moment it can be in both places: same doc
+    for (const [id, p] of HID.pend[col]) out.set(id, p.snap);   // on its way from one place to the other
+    return listOf([...out.values()]);
+  }
+  /* a doc of the owner's that may live in either place */
+  function routedDoc(col, id){
+    const at = (data, full) => docApi(`desks/${DESK}/${goesHidden(col, id, data, full) ? 'h_' : ''}${col}/${id}`);
+    const known = (data, d) => { if (d.path.includes('/h_') && !HID.docs[col].has(id)) HID.docs[col].set(id, { id, exists: true, data: () => data }); };
+    return {
+      id, path: `desks/${DESK}/${col}/${id}`,
+      get: () => at().get(),
+      set: data => { const d = at(data, true); known(data, d); return d.set(data); },
+      update: data => at(data).update(data),
+      delete: () => at().delete(),
+      onSnapshot: (next, fail) => at().onSnapshot(next, fail)
+    };
+  }
+  /* hide or show a note with everything in it, in one go when it fits in one batch */
+  async function setNoteHidden(noteId, hide){
+    if (!ownerHere()) throw err('permission_denied', 'Solo el dueño del escritorio puede ocultar notas.');
+    const src = c => `desks/${DESK}/${hide ? '' : 'h_'}${c}`;
+    const all = async c => { const s = await FB.getDocs(FB.collection(FS, src(c))); return s.docs.map(d => ({ id: d.id, data: d.data() })); };
+    const moves = [];   // [col, id, data]
+    try {
+      const note = (await all('notes')).find(d => d.id === noteId);
+      if (!note) throw err('not_found', hide ? 'Esa nota ya está oculta.' : 'Esa nota ya se ve.', { mine: true });
+      if (hide) delete note.data.groupId;                   // a hidden note leaves its group
+      moves.push(['notes', noteId, note.data]);
+      const blocks = (await all('blocks')).filter(d => d.data.noteId === noteId);
+      const bids = new Set(blocks.map(d => d.id)); if (noteId === LEGACY_NOTE) bids.add(LEGACY_BLOCK);
+      blocks.forEach(d => moves.push(['blocks', d.id, d.data]));
+      const tickets = (await all('tickets')).filter(d => bids.has(d.data.blockId || LEGACY_BLOCK));
+      const tids = new Set(tickets.map(d => d.id));
+      tickets.forEach(d => moves.push(['tickets', d.id, d.data]));
+      (await all('comments')).filter(d => tids.has(d.data.ticketId)).forEach(d => moves.push(['comments', d.id, d.data]));
+      (await all('events')).filter(d => bids.has(d.data.blockId)).forEach(d => moves.push(['events', d.id, d.data]));
+      /* a link or thread stays hidden while either end is hidden */
+      const stillHid = (c, x) => !!x && isHid(c, x) && !(c === 'tickets' ? tids.has(x) : x === noteId);
+      (await all('links')).filter(d => tids.has(d.data.a) || tids.has(d.data.b))
+        .filter(d => hide || !(stillHid('tickets', d.data.a) || stillHid('tickets', d.data.b))).forEach(d => moves.push(['links', d.id, d.data]));
+      (await all('ties')).filter(d => d.data.a === noteId || d.data.b === noteId)
+        .filter(d => hide || !(stillHid('notes', d.data.a) || stillHid('notes', d.data.b))).forEach(d => moves.push(['ties', d.id, d.data]));
+      for (const c of BY_BLOCK) for (const b of bids){ const s = await FB.getDoc(ref(`${src(c)}/${b}`)); if (s.exists()) moves.push([c, b, s.data()]); }
+    } catch (e){ throw e.mine ? e : hidErr(e); }
+    /* show it right away on this screen; the database catches up */
+    moves.forEach(([c, id, data]) => HID.pend[c].set(id, { hidden: hide, snap: { id, exists: true, data: () => data } }));
+    const touched = new Set(moves.map(m => m[0]));
+    const tell = () => touched.forEach(c => HID.subs.forEach(f => { try { f(c); } catch {} }));
+    tell();
+    let ok = false;
+    try {
+      const extra = [];
+      if (hide){
+        extra.push([`desks/${DESK}/meta/seed`, { v: 1, at: Date.now() }]);   // or everyone else gets a fresh copy of the first note
+        const t = numMax(moves.filter(m => m[0] === 'tickets').map(m => m[2])), e = numMax(moves.filter(m => m[0] === 'events').map(m => m[2]));
+        if (t > HID.max.t || e > HID.max.e) extra.push([`desks/${DESK}/meta/hidmax`, { t: Math.max(t, HID.max.t), e: Math.max(e, HID.max.e), at: Date.now() }]);
+      }
+      for (let i = 0; i < moves.length; i += 200){
+        const b = FB.writeBatch(FS);
+        if (i === 0) extra.forEach(([p, d]) => b.set(ref(p), d, { merge: true }));
+        moves.slice(i, i + 200).forEach(([c, id, data]) => {
+          b.set(ref(`desks/${DESK}/${hide ? 'h_' : ''}${c}/${id}`), data);
+          b.delete(ref(`desks/${DESK}/${hide ? '' : 'h_'}${c}/${id}`));
+        });
+        await b.commit();
+      }
+      ok = true;
+    } catch (e){ throw hidErr(e); }
+    finally {
+      moves.forEach(([c, id, data]) => {
+        HID.pend[c].delete(id);
+        if (ok && hide) HID.docs[c].set(id, { id, exists: true, data: () => data }); else if (ok) HID.docs[c].delete(id);
+      });
+      tell();
+    }
+    return { moved: moves.length };
+  }
+  function hidErr(e){
+    const m = mapErr(e);
+    return m.code === 'permission_denied' ? err('permission_denied', 'Para ocultar notas falta pegar las reglas nuevas en Firebase (Firestore → Reglas).') : m;
+  }
+
   /* ---------- the namespaces the page asks for ---------- */
   function snapOf(d, id){ const data = d.exists() ? d.data() : undefined; return { id: id || d.id, exists: d.exists(), data: () => data }; }
   const deny = () => Promise.reject(err('permission_denied', 'Solo puedes ver este escritorio.'));
@@ -369,6 +510,8 @@
   function colApi(path){
     const corner = userCorner(path);
     const fsPath = mapCol(path), cref = FB.collection(FS, fsPath);
+    const col = String(path).split('/').filter(Boolean).join('/');
+    if (!corner && HID.on && HIDEABLE.includes(col)) return ownerCol(col, cref);
     const api = {
       id: cref.id, path,
       doc: id => { const did = id || FB.doc(cref).id; return docApi(corner ? mapDoc(`data/users/${corner}/${did}`) : `${fsPath}/${did}`); },
@@ -395,7 +538,27 @@
     };
     return api;
   }
-  const db = { collection: colApi, doc: path => docApi(mapDoc(path)) };
+  function ownerCol(col, cref){
+    const api = {
+      id: cref.id, path: col,
+      doc: id => routedDoc(col, id || FB.doc(cref).id),
+      add: async data => { const d = api.doc(); await d.set(data); return d; },
+      get: async () => { try { const s = await FB.getDocs(cref); return mergedList(col, s.docs.map(d => snapOf(d))); } catch (e){ throw mapErr(e); } },
+      onSnapshot: (next, fail) => {
+        let vis = null;
+        const emit = () => { if (vis) next(mergedList(col, vis)); };
+        const mine = c => { if (c === col) emit(); };
+        HID.subs.add(mine);
+        const un = FB.onSnapshot(cref, s => { vis = s.docs.map(d => snapOf(d)); emit(); }, e => fail && fail(mapErr(e)));
+        return () => { un(); HID.subs.delete(mine); };
+      }
+    };
+    return api;
+  }
+  const db = {
+    collection: colApi,
+    doc: path => { const p = String(path).split('/').filter(Boolean); return HID.on && p.length === 2 && HIDEABLE.includes(p[0]) ? routedDoc(p[0], p[1]) : docApi(mapDoc(path)); }
+  };
 
   const user = {
     me: async () => ({ id: ME.id, name: ME.name, avatarUrl: ME.photo || initialAvatar(ME.name, colorOf(ME.id)), color: colorOf(ME.id), email: ME.email || null, isOwner: D.role === 'owner', canEdit: canEdit() }),
@@ -538,7 +701,7 @@
         const n = parseInt(top.slice(6, 16), 10); head = JSON.parse(await f.slice(17, 17 + n).text()); base = 17 + n;
       } catch (e){ say.textContent = 'No pude leer ese archivo: ' + e.message; return; }
       if (head.owner !== ME.id){ say.textContent = 'Este archivo es de otra cuenta: sus datos personales son de ' + head.owner + ' y tu acceso usa ' + ME.id + '. Revisa el id en members/' + ME.email + '.'; return; }
-      const NAMES = { notes: 'notas', blocks: 'pestañas', tickets: 'reportes', comments: 'comentarios', links: 'enlaces', events: 'eventos', meta: 'ajustes', requests: 'permisos', messages: 'mensajes', sheets: 'hojas', canvas: 'canvas', venns: 'diagramas de Venn', ties: 'hilos', groups: 'grupos', team: 'equipo' };
+      const NAMES = { notes: 'notas', blocks: 'pestañas', tickets: 'reportes', comments: 'comentarios', links: 'enlaces', events: 'eventos', meta: 'ajustes', requests: 'permisos', messages: 'mensajes', sheets: 'hojas', canvas: 'canvas', venns: 'diagramas de Venn', styles: 'guías de estilo', ties: 'hilos', groups: 'grupos', team: 'equipo' };
       const per = {}; head.docs.forEach(d => { const c = d.path.startsWith('data/users/') ? 'tus cosas del escritorio' : NAMES[d.path.split('/')[0]] || d.path.split('/')[0]; per[c] = (per[c] || 0) + 1; });
       const bytes = head.assets.reduce((a, x) => a + x.size, 0);
       let existing = 0;
@@ -553,10 +716,10 @@
         try {
           if (existing){
             tick(0, 'Quitando lo que había en tu escritorio…');
-            for (const c of [...SHARED.map(x => `desks/${DESK}/${x}`), `desks/${DESK}/${privCol(ME.id)}`, `desks/${DESK}/space`]){
+            for (const c of [...DESK_COLS.map(x => `desks/${DESK}/${x}`), ...HIDEABLE.map(x => `desks/${DESK}/h_${x}`), `desks/${DESK}/${privCol(ME.id)}`, `desks/${DESK}/space`]){
               const s = await FB.getDocs(FB.collection(FS, c));
               for (let i = 0; i < s.docs.length; i += 400){ const b = FB.writeBatch(FS); s.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
-              tick(20 / 17);
+              tick(20 / 30);
             }
           }
           for (const m of head.members){
@@ -630,6 +793,12 @@
     recent: () => ls.get('klox:recent', []).filter(x => x && DESK_RE.test(x.id || '')),
     shared: sharedWithMe,
     go: id => location.assign(deskUrl(id)),
+    /* the eye: notes only the desk's owner sees */
+    canHide: () => ownerHere(),
+    isHidden: id => HID.on && isHid('notes', id),
+    setNoteHidden: (id, hide) => setNoteHidden(String(id || ''), !!hide),
+    hidMax: k => (HID.max && HID.max[k]) || 0,
+    onHidMax: f => { HID.maxSubs.add(f); return () => HID.maxSubs.delete(f); },
     layout: Object.freeze({
       attach: api => { LAYOUT.api = api; if (LAYOUT.wait){ const p = LAYOUT.wait; LAYOUT.wait = null; api.apply(p); } },
       save: pos => { if (ME && D) layoutSave(pos); }

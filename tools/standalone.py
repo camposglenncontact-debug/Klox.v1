@@ -64,8 +64,9 @@ const store = {
 };""")
 sub("const WIDG=new Map(); let ZTOP=1;",
     "const WIDG=new Map(); let ZTOP=1;\n"
-    "window.APP_SITE?.layout?.attach({apply:p=>{ Object.assign(POS,p); try{ localStorage.setItem(SKEY('pos'),JSON.stringify(POS)); }catch{}\n"
-    "  for(const [k,el] of WIDG){ const q=POS[k]; if(q){ el.style.left=(q.x*100)+'%'; el.style.top=(q.y*100)+'%'; } } kickTies(); }});")
+    # attach once the whole page has loaded: a layout that already arrived is applied right away, and it needs the hilos code below
+    "setTimeout(()=>window.APP_SITE?.layout?.attach({apply:p=>{ Object.assign(POS,p); try{ localStorage.setItem(SKEY('pos'),JSON.stringify(POS)); }catch{}\n"
+    "  for(const [k,el] of WIDG){ const q=POS[k]; if(q){ el.style.left=(q.x*100)+'%'; el.style.top=(q.y*100)+'%'; } } kickTies(); }}),0);")
 sub("'Tienes acceso de solo lectura a este tablero.'", "roNote()", 2)
 # who can only look doesn't change the desk's bubbles or post-its
 sub("  store.set('bub',BUB.list); if(!S.me?.id||!S.db) return;", "  store.set('bub',BUB.list); if(!S.me?.id||!S.db||SITE_RO()) return;")
@@ -79,8 +80,31 @@ sub("if(STK.list[id]?.t!=='note') return; STK.sel=id; STK.edit=id; stkRender(); 
 
 # top bar: the desk's name (menu to go to other desks) and the Compartir button
 sub("$('#teamBtn').onclick=e=>openTeam(e.currentTarget);",
-    "$('#teamBtn').onclick=e=>openTeam(e.currentTarget);\n" + pathlib.Path(__file__).with_name('desks.js').read_text() + "if(window.APP_SITE?.standalone) siteBar();\n")
+    "$('#teamBtn').onclick=e=>openTeam(e.currentTarget);\n" + pathlib.Path(__file__).with_name('desks.js').read_text() + "if(window.APP_SITE?.standalone) siteBar();\n"
+    # tests only: with ?emu=1 on this computer, the tests can reach the page's inner functions
+    + "if(/[?&]emu=1\\b/.test(location.search)&&/^(127\\.0\\.0\\.1|localhost)$/.test(location.hostname)) window.__k=c=>eval(c);\n")
 sub("</style>", pathlib.Path(__file__).with_name('desks.css').read_text() + "</style>")
+
+# the eye: the desk's owner hides notes from everyone else (button by the lock, mark on the window, menu item)
+sub("if(window.APP_SITE?.standalone) siteBar();\n",
+    "if(window.APP_SITE?.standalone){ siteBar(); $('#lockBtn').after(h('button',{class:'ibtn lockb eyeb',id:'eyeBtn',type:'button',hidden:true})); }\n")
+sub("function renderLockBar(n){\n", "function renderLockBar(n){\n  siteEye(n);\n")
+sub("el.querySelector('.w-title').textContent=n.title||'Nota sin título'; if(lockOf(n)) el.querySelector('.w-title').append(svgEl(ICON_LOCK.replace('<svg ','<svg class=\"lk\" ')));",
+    "el.querySelector('.w-title').textContent=n.title||'Nota sin título'; if(lockOf(n)) el.querySelector('.w-title').append(svgEl(ICON_LOCK.replace('<svg ','<svg class=\"lk\" '))); siteHidMark(el.querySelector('.w-title'),n);")
+sub("    canTie()&&deskItems().some(it=>it.key!==deskKeyOf(n.id))?{label:'Unir con un hilo…'",
+    "    siteEyeItem(n),\n    canTie()&&deskItems().some(it=>it.key!==deskKeyOf(n.id))?{label:'Unir con un hilo…'")
+sub("function groupNotes(target,dragged){\n  if(!canGroup()||!target||!dragged||target.id===dragged.id) return;\n",
+    "function groupNotes(target,dragged){\n  if(!canGroup()||!target||!dragged||target.id===dragged.id) return;\n  if(siteNoGroup(target,dragged)) return;\n")
+sub("async function addToGroup(n,gid){\n  if(!canGroup()||!n||gidOf(n)===gid) return;\n",
+    "async function addToGroup(n,gid){\n  if(!canGroup()||!n||gidOf(n)===gid) return;\n  if(siteNoGroup(n)) return;\n")
+# card and task numbers count the hidden ones too, so nobody repeats a BUG-### or TAREA-###
+sub("else { const num=S.allTickets.reduce((m,x)=>Math.max(m,x.num||0),0)+1;",
+    "else { const num=Math.max(S.allTickets.reduce((m,x)=>Math.max(m,x.num||0),0),APP_SITE.hidMax('t'))+1;")
+sub("const evMaxNum=()=>S.events.reduce((m,x)=>Math.max(m,x.num||0),0);",
+    "const evMaxNum=()=>Math.max(S.events.reduce((m,x)=>Math.max(m,x.num||0),0),window.APP_SITE?.hidMax?.('e')||0);")
+# a hidden note says so where it says whose it is
+sub("    h('span',{class:'ot'},'de ',h('strong',{text:o.name}),mine?' (tú)':'',others.length?",
+    "    h('span',{class:'ot'},'de ',h('strong',{text:o.name}),mine?' (tú)':'',siteHid(n.id)?' · solo tú la ves':others.length?")
 
 assert '/_blob/' not in s
 head = ('<!doctype html><html lang="es"><head><meta charset="utf-8">'

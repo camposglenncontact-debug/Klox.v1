@@ -79,6 +79,7 @@ function fillShare(){
           r==='edit'?{label:'Que solo pueda ver',icon:ICON_EYE,run:set(e,'view')}:{label:'Que pueda editar',icon:ICON_PEN,run:set(e,'edit')},
           {label:'Quitar acceso',icon:ICON_X,danger:true,run:set(e,null)}])},svgEl(ICON_DOTS)))))
       :h('p',{class:'hint',text:'Todavía no agregas a nadie. Quien agregues entra con su cuenta de Google, aunque el link diga "Nadie entra".'}),
+      siteHideList(),
       h('p',{class:'gp-hint',text:'Para cambiar algo siempre hay que entrar con Google. Los recordatorios y mensajes privados de cada persona no se comparten.'}));
   } else {
     const who=d.ownerName?'de '+d.ownerName:'de otra persona';
@@ -89,4 +90,61 @@ function fillShare(){
   }
   SHARE.replaceChildren(h('div',{class:'pop-head'},h('h2',{id:'sh_t',text:d.mine?'Compartir tu escritorio':'Compartir'}),closeBtn()),h('div',{class:'pop-body'},body));
   if(had) document.getElementById(had)?.focus();
+}
+
+/* ---------- el ojito: notas que solo ve el dueño del escritorio ---------- */
+const ICON_EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.6"/><path d="M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></svg>';
+const SITE_HIDING=new Set();
+function siteHid(id){ return !!window.APP_SITE?.isHidden?.(id); }
+function siteCanHide(){ return !!window.APP_SITE?.canHide?.()&&S.canWrite!==false&&!!S.db; }
+async function siteSetHidden(n,hide){
+  if(!n||!siteCanHide()||SITE_HIDING.has(n.id)) return;
+  if(lockedForMe(n)) return blocked(lockedForMe(n));
+  SITE_HIDING.add(n.id); renderSoon(); if(SHARE?.isConnected) fillShare();
+  const name=trunc(n.title||'Nota sin título',40);
+  try{
+    flushNotepad();
+    if(n.virtual||!S.seed.v){ // la primera nota puede ser todavía una copia en pantalla: se guarda antes de moverla
+      await ensureNoteDoc(n);
+      if(n.id===LEGACY_NOTE&&!S.blocks.some(b=>b.id===LEGACY_BLOCK)) await S.db.collection('blocks').doc(LEGACY_BLOCK).set({noteId:LEGACY_NOTE,type:'kanban',title:'Bugs',order:0,createdBy:S.me?.id||null,createdAt:Date.now()});
+    }
+    const gid=hide?gidOf(n):null;
+    if(gid){ const gp=POS['g:'+gid]; LOCAL.noteGroup[n.id]=null; POS[n.id]=freeSpot(n.id,gp&&{x:gp.x>.6?gp.x-.22:gp.x+.22,y:gp.y}); store.set('pos',POS); }
+    await APP_SITE.setNoteHidden(n.id,hide);
+    if(gid) await dissolveIfSmall(gid).catch(()=>{});
+    toast(hide?`Listo: solo tú ves “${name}”.${gid?' Salió de su grupo.':''} Quien entra con tu link ya no la ve.`
+      :`“${name}” se ve otra vez para quien entra con tu link.`);
+  }catch(e){ if(hide) delete LOCAL.noteGroup[n.id]; toast(e.message||'No se pudo cambiar.'); }
+  finally{ SITE_HIDING.delete(n.id); renderSoon(); if(SHARE?.isConnected) fillShare(); }
+}
+/* botón en la barra de la nota, junto al candado */
+function siteEye(n){
+  const b=document.getElementById('eyeBtn'); if(!b) return;
+  const can=!!n&&siteCanHide(); b.hidden=!can; if(!can) return;
+  const hid=siteHid(n.id);
+  b.classList.toggle('on',hid); b.disabled=SITE_HIDING.has(n.id);
+  b.replaceChildren(svgEl(hid?ICON_EYE_OFF:ICON_EYE));
+  const tip=hid?'Solo tú ves esta nota. Toca para que la vean quienes entran con tu link':'Ocultar esta nota a quienes entran con tu link';
+  b.title=tip; b.setAttribute('aria-label',tip); b.setAttribute('aria-pressed',String(hid));
+  b.onclick=()=>siteSetHidden(n,!hid);
+}
+function siteEyeItem(n){
+  if(!n||!siteCanHide()) return null; const hid=siteHid(n.id);
+  return {label:hid?'Que la vean los demás':'Ocultar a los demás',icon:hid?ICON_EYE:ICON_EYE_OFF,run:()=>siteSetHidden(n,!hid)};
+}
+/* marca en la ventanita del escritorio */
+function siteHidMark(el,n){ if(siteHid(n.id)){ const s=svgEl(ICON_EYE_OFF.replace('<svg ','<svg class="lk hidm" ')); s.setAttribute('aria-label','Solo tú la ves'); s.setAttribute('role','img'); el.append(s); } }
+/* una nota oculta no entra a grupos: el grupo lo ve todo el equipo */
+function siteNoGroup(...ns){ if(ns.some(n=>n&&siteHid(n.id))){ toast('Una nota oculta no puede estar en un grupo. Primero muéstrala con el ojito.'); return true; } return false; }
+/* en Compartir: qué notas ven los demás */
+function siteHideList(){
+  const ns=notesList(); if(!ns.length||!siteCanHide()) return null;
+  const nh=ns.filter(n=>siteHid(n.id)).length;
+  return h('div',{class:'field'},h('span',{class:'lbl',id:'sh_nl',text:'Qué notas ven los demás'}),
+    h('div',{class:'sh-notes',role:'group','aria-labelledby':'sh_nl'},ns.map(n=>{ const hid=siteHid(n.id), busy=SITE_HIDING.has(n.id);
+      return h('button',{type:'button',class:'sh-note'+(hid?' off':''),id:'sh_n_'+n.id,'aria-pressed':String(!hid),disabled:busy,
+          title:hid?'Solo tú la ves. Toca para que la vean los demás':'La ven todos los que entran. Toca para ocultarla',onclick:()=>siteSetHidden(n,!hid)},
+        svgEl(hid?ICON_EYE_OFF:ICON_EYE),h('span',{class:'t',text:n.title||'Nota sin título'}),h('small',{text:busy?'…':hid?'Solo tú':'Todos'})); })),
+    h('p',{class:'hint',text:nh?`${nh===1?'1 nota oculta':nh+' notas ocultas'}: solo tú las ves, aunque alguien tenga permiso de editar. Al ocultar una nota sale de su grupo.`
+      :'Toca una nota para ocultarla. Las notas ocultas solo las ves tú, aunque alguien tenga permiso de editar.'}));
 }

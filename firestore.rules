@@ -31,6 +31,7 @@ service cloud.firestore {
     }
     function canView(d) { return authed() && exists(/databases/$(database)/documents/desks/$(d)) && roleIn(deskData(d)) != 'none'; }
     function canEdit(d) { return authed() && exists(/databases/$(database)/documents/desks/$(d)) && roleIn(deskData(d)) in ['owner', 'edit']; }
+    function ownsDesk(d) { return isMember() && exists(/databases/$(database)/documents/desks/$(d)) && deskData(d).owner == memberId(); }
     function validDesk(k) {
       return k.keys().hasOnly(['owner', 'ownerName', 'name', 'link', 'people', 'legacy', 'at'])
         && k.owner is string && k.name is string && k.name.size() <= 80
@@ -69,10 +70,13 @@ service cloud.firestore {
       allow create: if isMember() && request.resource.data.owner == memberId() && validDesk(request.resource.data);
       allow update: if isMember() && resource.data.owner == memberId()
         && request.resource.data.owner == resource.data.owner && validDesk(request.resource.data);
-      // everything on the desk; priv_<id> is one person's private corner (reminders, messages to themselves)
+      // everything on the desk; priv_<id> is one person's private corner (reminders, messages to themselves);
+      // h_<collection> holds the notes the owner hid with the eye: only the owner reads or writes them
       match /{col}/{rest=**} {
-        allow read: if col.matches('priv_.*') ? (col == 'priv_' + me() && canView(d)) : canView(d);
-        allow write: if col.matches('priv_.*') ? (google() && col == 'priv_' + me() && canView(d)) : canEdit(d);
+        allow read: if col.matches('priv_.*') ? (col == 'priv_' + me() && canView(d))
+          : col.matches('h_.*') ? ownsDesk(d) : canView(d);
+        allow write: if col.matches('priv_.*') ? (google() && col == 'priv_' + me() && canView(d))
+          : col.matches('h_.*') ? ownsDesk(d) : canEdit(d);
       }
     }
 
