@@ -1982,6 +1982,18 @@ body.tone-oscuro .tl{--tl-side:rgba(var(--glass-rgb),.32)}
 .sg-noimg{color:var(--fg-faint);font-size:12.5px}
 .pop-body>.seg{align-self:flex-start;margin-bottom:8px}
 
+/* Tablero de tareas: Lista y Red */
+.seg.views.tk[hidden]{display:none}
+.tk-table td.tdesc{display:flex;align-items:center;gap:8px;min-width:220px}
+.tk-table .tk-dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.tk-table tr.done td.tdesc{color:var(--fg-faint);text-decoration:line-through}
+.tk-table .tk-date.late{color:#d4483a;font-weight:600}
+.tk-table .tk-st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tk-table .tk-st svg{width:14px;height:14px}
+.tk-stsel{font:inherit;font-size:13px;padding:4px 26px 4px 10px;min-height:30px;border-radius:999px;border:1px solid var(--edge-low);background-color:var(--field);color:var(--fg);cursor:pointer;width:auto;max-width:170px}
+.tk-stsel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tk-table .muted{color:var(--fg-faint)}
+
 /* web propia: desk name, role and Compartir in the top bar */
 .deskbar .db-l{display:flex;align-items:center;gap:8px;min-width:0}
 .db-desk{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:min(42vw,340px);height:26px;margin-left:-8px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:var(--fg);font:600 13px var(--font-body);cursor:pointer}
@@ -2073,6 +2085,11 @@ svg.lk.hidm{color:var(--accent)}
           <button type="button" id="vBoard" aria-pressed="true" title="Tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.6"/><rect x="10" y="4" width="5" height="10" rx="1.6"/><rect x="17" y="4" width="4.5" height="13" rx="1.6"/></svg><span class="t">Tablero</span></button>
           <button type="button" id="vList" aria-pressed="false" title="Lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="t">Lista</span></button>
           <button type="button" id="vGraph" aria-pressed="false" title="Red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18.5" cy="18.5" r="1.5"/><path d="M10.2 10.2 6.4 6.4M13.9 10.9l3.4-3.6M10.3 13.8l-2.9 3.7M13.8 13.8l3.6 3.6"/></svg><span class="t">Red</span></button>
+        </div>
+        <div class="seg views tk" id="tkViews" role="group" aria-label="Vista de las tareas">
+          <button type="button" id="tkvBoard" aria-pressed="true" title="Tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.6"/><rect x="10" y="4" width="5" height="10" rx="1.6"/><rect x="17" y="4" width="4.5" height="13" rx="1.6"/></svg><span class="t">Tablero</span></button>
+          <button type="button" id="tkvList" aria-pressed="false" title="Lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="t">Lista</span></button>
+          <button type="button" id="tkvGraph" aria-pressed="false" title="Red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18.5" cy="18.5" r="1.5"/><path d="M10.2 10.2 6.4 6.4M13.9 10.9l3.4-3.6M10.3 13.8l-2.9 3.7M13.8 13.8l3.6 3.6"/></svg><span class="t">Red</span></button>
         </div>
         <div class="seg cal" role="group" aria-label="Vista del calendario">
           <button type="button" id="cMonth" aria-pressed="true" title="Mes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="t">Mes</span></button>
@@ -2721,6 +2738,7 @@ const G={nodes:new Map(),edges:[],view:{x:0,y:0,k:1},target:null,sel:null,selEdg
   showZones:store.get('gzones',true),open:{dept:true,person:true,zone:false,link:true},calm:matchMedia('(prefers-reduced-motion: reduce)').matches,ptr:null};
 const trunc=(s,n)=>{ s=s||''; return s.length>n?s.slice(0,n-1)+'…':s; };
 function graphData(){
+  if(G.mode==='tasks') return tkGraphData();
   const nodes=new Map(), edges=[];
   const add=(id,o)=>{ if(!nodes.has(id)) nodes.set(id,{id,...o}); };
   S.tickets.filter(passes).forEach(t=>{
@@ -2744,7 +2762,7 @@ function syncGraph(){
   G.nodes=keep; G.edges=edges;
   if(G.sel&&!G.nodes.has(G.sel)) G.sel=null;
   if(G.linkFrom&&!G.nodes.has(G.linkFrom)) G.linkFrom=null;
-  if(G.selEdge&&!S.links.some(l=>l.id===G.selEdge)) G.selEdge=null;
+  if(G.selEdge&&!edges.some(e=>e.link&&e.link.id===G.selEdge)) G.selEdge=null;
   return fresh;
 }
 function ensureGraphDom(){
@@ -2788,10 +2806,10 @@ function ensureGraphDom(){
     st=null;
   };
   G.svg.addEventListener('pointerup',end); G.svg.addEventListener('pointercancel',end);
-  G.svg.addEventListener('dblclick',e=>{ const ng=e.target.closest('.gn'); const n=ng&&G.nodes.get(ng.dataset.id); if(n&&n.kind==='bug') openBubble(n.t.id,ng); });
+  G.svg.addEventListener('dblclick',e=>{ const ng=e.target.closest('.gn'); const n=ng&&G.nodes.get(ng.dataset.id); if(n&&n.kind==='bug') openBubble(n.t.id,ng); else if(n&&n.kind==='task') tkOpenTask(n.e,ng); });
   G.svg.addEventListener('wheel',e=>{ e.preventDefault(); const r=G.svg.getBoundingClientRect(); zoomBy(Math.exp(-e.deltaY*0.0015),e.clientX-r.left,e.clientY-r.top); },{passive:false});
   G.svg.addEventListener('keydown',e=>{ const ng=e.target.closest&&e.target.closest('.gn'); if(!ng) return; const n=G.nodes.get(ng.dataset.id);
-    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); if(G.sel===n.id&&n.kind==='bug'&&!G.linkFrom) openBubble(n.t.id,ng); else nodeClick(n); }
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); if(G.sel===n.id&&n.kind==='bug'&&!G.linkFrom) openBubble(n.t.id,ng); else if(G.sel===n.id&&n.kind==='task'&&!G.linkFrom) tkOpenTask(n.e,ng); else nodeClick(n); }
     if(e.key==='Escape'&&G.linkFrom){ e.preventDefault(); G.linkFrom=null; afterSelect(); } });
 }
 function zoomBy(f,px,py){
@@ -2801,6 +2819,7 @@ function zoomBy(f,px,py){
 }
 function nodeClick(n){
   if(G.linkFrom && n.kind==='bug' && n.id!==G.linkFrom){ const a=G.linkFrom.slice(2), b=n.t.id; G.linkFrom=null; createLink(a,b); }
+  if(G.linkFrom && n.kind==='task' && n.id!==G.linkFrom){ const a=G.linkFrom.slice(2), b=n.e.id; G.linkFrom=null; tkLink(a,b); }
   G.sel=n.id; G.selEdge=null; G.target={x:-n.x*G.view.k,y:-n.y*G.view.k,k:G.view.k}; afterSelect();
 }
 async function createLink(a,b){
@@ -2816,7 +2835,8 @@ function buildGraphDom(){
   });
   for(const n of G.nodes.values()){
     const g=sv('g',{class:'gn gn-'+n.kind,'data-id':n.id,tabindex:'0',role:'button'});
-    if(n.kind==='bug'){
+    if(n.kind==='task'||n.kind==='col') tkNodeDom(n,g);
+    else if(n.kind==='bug'){
       const p=prioOf(n.t), r=5+p.k*1.1;
       if(p.k>=4) g.append(sv('circle',{r:r+6,fill:PCOL[p.k],opacity:'.22'}));
       g.append(sv('circle',{class:'ring',r:r+3,fill:'transparent',stroke:'transparent'}), sv('circle',{r,fill:PCOL[p.k]}));
@@ -2846,7 +2866,7 @@ function applyHighlight(){
   else G.edges.forEach(e=>{ e.el.classList.remove('hi'); e.el.classList.remove('sel'); });
   G.svg.classList.toggle('focus',focus); G.svg.classList.toggle('linking',!!G.linkFrom);
   for(const n of G.nodes.values()){ n.el.classList.toggle('hi',hi.has(n.id)); n.el.classList.toggle('sel',n.id===G.sel); n.el.classList.toggle('src',n.id===G.linkFrom); }
-  if(G.linkFrom){ const n=G.nodes.get(G.linkFrom); G.hint.textContent=`Toca el bug que quieres unir con ${bugId(n.t.num)} · Esc para cancelar`; G.hint.hidden=false; }
+  if(G.linkFrom){ const n=G.nodes.get(G.linkFrom); G.hint.textContent=n.kind==='task'?`Toca la tarea que quieres unir con ${n.e.num?taskId(n.e.num):'esta'} · Esc para cancelar`:`Toca el bug que quieres unir con ${bugId(n.t.num)} · Esc para cancelar`; G.hint.hidden=false; }
   else G.hint.hidden=true;
 }
 function afterSelect(){ applyHighlight(); renderGPanel(); }
@@ -2875,14 +2895,15 @@ function draw(){
   else G.temp.setAttribute('visibility','hidden');
 }
 function loop(){
-  if(!G.root||!G.root.isConnected||S.view!=='graph'||S.min){ G.raf=0; return; }
+  if(!G.root||!G.root.isConnected||!graphOn()||S.min){ G.raf=0; return; }
   if(!G.fitted && G.w){ G.fitted=true; if(G.w<520) G.view.k=.7; }
   if(G.alpha>.02){ stepGraph(); G.alpha*=.985; }
   if(G.target){ const v=G.view, tg=G.target; v.x+=(tg.x-v.x)*.12; v.y+=(tg.y-v.y)*.12; if(tg.k!=null) v.k+=(tg.k-v.k)*.12;
     if(Math.abs(tg.x-v.x)<.5&&Math.abs(tg.y-v.y)<.5&&(tg.k==null||Math.abs(tg.k-v.k)<.005)) G.target=null; }
   draw(); G.raf=requestAnimationFrame(loop);
 }
-function renderGraph(board){
+function renderGraph(board,mode){
+  if(!mode) graphMode('bugs');
   ensureGraphDom(); board.append(G.root);
   const fresh=syncGraph(); buildGraphDom(); renderGPanel();
   if(fresh) heat(Math.min(1,.3+fresh*.05)); else heat(.08);
@@ -2890,6 +2911,7 @@ function renderGraph(board){
 }
 function renderGPanel(){
   const P_=G.panel; if(!P_) return; P_.replaceChildren();
+  if(G.mode==='tasks') return tkGPanel(P_);
   const item=(shape,label,onclick,extra)=>h('button',{type:'button',class:'gitem',onclick},shape,h('span',{class:'t',text:label}),extra||null);
   const linksOf=id=>S.links.filter(l=>l.a===id||l.b===id);
   const tk=id=>S.tickets.find(t=>t.id===id);
@@ -7298,6 +7320,7 @@ function tkEnsureNums(){
 function tkGlyph(i,n){ return i===0?SGLYPH.nuevo:i===n-1?SGLYPH.verificado:i/(n-1)<.5?SGLYPH.progreso:SGLYPH.arreglado; }
 function renderTasks(board,b){
   const ro=S.canWrite===false, cal=tkCal(b), cols=tkCols(b);
+  tkViewBtns(tkView(b)); $('#tkViews').hidden=!cal;
   $('#btnTask').hidden=ro||!cal; $('#tkSrc').hidden=ro&&!cal; $('#tkSrcT').textContent=cal?(cal.title||'Calendario'):'Elegir calendario';
   if(!S.loaded){ $('#viewSub').textContent=''; board.replaceChildren(h('div',{class:'empty-state'},h('h2',{text:'Cargando…'}),h('p',{text:'Conectando con los datos del equipo.'}))); return; }
   if(!cal){ $('#viewSub').textContent='';
@@ -7309,6 +7332,10 @@ function renderTasks(board,b){
   tkEnsureNums();
   const evs=S.events.filter(e=>e.blockId===cal.id), nOpen=evs.filter(e=>!e.doneAt).length, t0=ymd(todayD());
   $('#viewSub').textContent=`${evs.length} ${evs.length===1?'tarea':'tareas'} · ${nOpen} ${nOpen===1?'abierta':'abiertas'}`;
+  const view=tkView(b); tkViewBtns(view);
+  if(view==='list') return tkList(board,b,cal,cols,evs);
+  if(view==='graph') return tkGraph(board,b,cal,cols);
+  if(board.querySelector('.table-wrap,.graph-wrap')) board.replaceChildren();
   const sx=board.scrollLeft, scrolls={}; board.querySelectorAll('.list').forEach(l=>scrolls[l.dataset.col]=l.scrollTop);
   board.replaceChildren();
   cols.forEach((col,ci)=>{
@@ -7406,6 +7433,142 @@ function tasksPreview(b){
 }
 $('#tkSrc').onclick=e=>{ const b=curBlock(); if(b&&b.type==='tasks'&&S.canWrite!==false) tkPickCal(b,e.currentTarget); };
 $('#btnTask').onclick=e=>{ const b=curBlock(), cal=b&&tkCal(b); if(cal) openEvent(null,cal,null,e.currentTarget,{task:true}); };
+
+/* ---------- Tablero de tareas: vistas Lista y Red (como las del tablero de bugs) ---------- */
+const tkView=b=>{ const v=b?store.get('tkv:'+b.id,'board'):'board'; return ['list','graph'].includes(v)?v:'board'; };
+function tkSetView(v){ const b=curBlock(); if(!b||b.type!=='tasks') return; store.set('tkv:'+b.id,v); render(); }
+function tkViewBtns(v){ [['board','#tkvBoard'],['list','#tkvList'],['graph','#tkvGraph']].forEach(([k,sel])=>$(sel)?.setAttribute('aria-pressed',String(v===k))); }
+$('#tkvBoard').onclick=()=>tkSetView('board'); $('#tkvList').onclick=()=>tkSetView('list'); $('#tkvGraph').onclick=()=>tkSetView('graph');
+const tkOpenTask=(e,origin)=>{ const b=curBlock(), cal=b&&tkCal(b); if(cal) openEvent(S.events.find(x=>x.id===e.id)||e,cal,null,origin,{task:true}); };
+const tkLate=(e,t0)=>!e.doneAt&&!!e.start&&evEnd(e)<(t0||ymd(todayD()));
+const tkWhen=(e,t0)=>e.start?(tkLate(e,t0)?'Venció '+shortDate(pd(evEnd(e))):rangeText(e)):'Sin fecha';
+/* Lista: una fila por tarea; el estado se cambia ahí mismo */
+function tkList(board,b,cal,cols,evs){
+  const ro=S.canWrite===false, t0=ymd(todayD()), ci=e=>cols.findIndex(c=>c.k===tkColOf(e,cols));
+  const tsc=board.querySelector('.table-wrap')?.scrollTop||0;
+  board.replaceChildren();
+  const wrap=h('div',{class:'table-wrap tk-table'});
+  if(!evs.length){ wrap.append(h('div',{class:'empty-state'},h('h2',{text:'Sin tareas todavía'}),h('p',{text:ro?'Cuando el equipo agregue tareas, salen aquí.':'Toca “Nueva tarea” para crear la primera. Las del calendario también salen aquí.'}))); board.append(wrap); return; }
+  const items=evs.slice().sort((x,y)=>ci(x)-ci(y)||String(x.start?evEnd(x):'9999').localeCompare(String(y.start?evEnd(y):'9999'))||(x.num||0)-(y.num||0));
+  const tb=h('tbody');
+  items.forEach(e=>{
+    const who=e.who?person(e.who):null, k=e.priority!=null&&PRIOS[e.priority]?e.priority:null, late=tkLate(e,t0), cur=tkColOf(e,cols);
+    const st=ro?h('span',{class:'tk-st'},svgEl(tkGlyph(ci(e),cols.length)),(cols.find(c=>c.k===cur)||cols[0]).name)
+      :h('select',{class:'tk-stsel','aria-label':`Estado de ${e.num?taskId(e.num):'la tarea'}`,onclick:x=>x.stopPropagation(),onkeydown:x=>x.stopPropagation(),
+          onchange:x=>{ const k=x.target.value, inK=S.events.filter(o=>o.blockId===cal.id&&o.id!==e.id&&tkColOf(o,cols)===k); tkMove(e,k,inK.reduce((m,o)=>Math.max(m,tkOrd(o)),0)+1000,cols); }},
+        cols.map(c=>h('option',{value:c.k,text:c.name})));
+    if(!ro) st.value=cur;
+    const tr=h('tr',{tabindex:'0',class:e.doneAt?'done':null,'data-id':e.id},
+      h('td',{},h('span',{class:'c-id',text:e.num?taskId(e.num):'TAREA'})),
+      h('td',{class:'tdesc'},h('span',{class:'tk-dot',style:`--c:${ecol(e)}`}),e.title||'Sin título',stuckMark('e',e,true),frBadge('e',e.id)),
+      h('td',{},st),
+      h('td',{class:'tk-date'+(late?' late':''),style:'white-space:nowrap',text:tkWhen(e,t0)}),
+      h('td',{},h('span',{class:'who-cell'},who?h('img',{class:'av',src:who.avatar,alt:''}):h('span',{class:'av none'}),who?who.name:'—',who?ackMark('e',e):null)),
+      h('td',{},k!=null?h('span',{class:'prio-cell'},h('span',{class:'pdot',style:`--c:${PCOL[k]}`}),PRIOS[k].name):h('span',{class:'muted',text:'—'})),
+      h('td',{style:'white-space:nowrap;color:var(--fg-faint)',text:ago(e.updatedAt||e.createdAt)}));
+    tr.onclick=()=>tkOpenTask(e,tr); tr.onkeydown=x=>{ if(x.key==='Enter') tkOpenTask(e,tr); };
+    tb.append(tr);
+  });
+  wrap.append(h('table',{},h('thead',{},h('tr',{},['ID','Tarea','Estado','Fechas','Encargado','Prioridad','Actualizado'].map(x=>h('th',{text:x})))),tb));
+  board.append(wrap); wrap.scrollTop=tsc;
+}
+/* Red: la misma red de los bugs; aquí las tareas se juntan con su columna y su encargado, y se unen con hilos */
+function graphMode(m,key){
+  const k=m+':'+(key||''); if(G.modeKey===k) return;
+  G.modeKey=k; G.mode=m; G.nodes=new Map(); G.edges=[]; G.sel=null; G.selEdge=null; G.linkFrom=null; G.target=null; G.view={x:0,y:0,k:G.view.k};
+  if(G.svg) G.svg.setAttribute('aria-label',m==='tasks'?'Red de tareas. Toca un nodo para ver sus conexiones.':'Red de bugs. Toca un nodo para ver sus conexiones.');
+}
+function graphOn(){ return G.mode==='tasks'?curBlock()?.type==='tasks'&&tkView(curBlock())==='graph':S.view==='graph'; }
+function tkGraph(board,b,cal,cols){ G.tk={b,cal,cols}; graphMode('tasks',b.id); board.replaceChildren(); renderGraph(board,'tasks'); }
+function tkRels(evs){
+  const ids=new Set(evs.map(e=>e.id)), seen=new Set(), out=[];
+  evs.forEach(e=>Object.entries(e.rel||{}).forEach(([o,v])=>{ if(!v||!ids.has(o)||o===e.id) return; const key=[e.id,o].sort().join('|'); if(seen.has(key)) return; seen.add(key);
+    out.push({id:key,a:e.id,b:o,by:v.by||null,at:v.at||0}); }));
+  return out;
+}
+function tkGraphData(){
+  const {cal,cols}=G.tk, nodes=new Map(), edges=[], add=(id,o)=>{ if(!nodes.has(id)) nodes.set(id,{id,...o}); };
+  const evs=S.events.filter(e=>e.blockId===cal.id);
+  evs.forEach(e=>{
+    const id='e:'+e.id; add(id,{kind:'task',e}); nodes.get(id).e=e;
+    const ci=Math.max(0,cols.findIndex(c=>c.k===tkColOf(e,cols))), col=cols[ci];
+    add('c:'+col.k,{kind:'col',label:col.name,ci}); edges.push({a:id,b:'c:'+col.k,kind:'dept',len:140});
+    if(e.who){ add('p:'+e.who,{kind:'person',uid:e.who}); edges.push({a:id,b:'p:'+e.who,kind:'person',len:125}); }
+  });
+  tkRels(evs).forEach(l=>edges.push({a:'e:'+l.a,b:'e:'+l.b,kind:'link',len:95,link:l}));
+  return {nodes,edges};
+}
+function tkNodeDom(n,g){
+  if(n.kind==='col'){
+    g.append(sv('rect',{class:'ring',x:-10,y:-10,width:20,height:20,fill:'transparent',stroke:'transparent'}), sv('rect',{x:-6.5,y:-6.5,width:13,height:13,rx:'3.5',style:'fill:rgba(var(--glass-rgb),.9);stroke:var(--fg);stroke-width:1.6'}));
+    const l=sv('text',{class:'gh',y:-14,'text-anchor':'middle'}); l.textContent=n.label; g.append(l); g.setAttribute('aria-label','Columna '+n.label); return;
+  }
+  const e=n.e, k=e.priority!=null&&PRIOS[e.priority]?e.priority:null, r=k==null?6:5+k*1.1;
+  if(k!=null&&k>=4) g.append(sv('circle',{r:r+6,fill:PCOL[k],opacity:'.22'}));
+  g.append(sv('circle',{class:'ring',r:r+3,fill:'transparent',stroke:'transparent'}), sv('circle',{r,fill:ecol(e)}));
+  const l=sv('text',{class:'gl',x:r+7,y:-1}); l.textContent=trunc(e.title||'Sin título',30);
+  const s=sv('text',{class:'gs',x:r+7,y:11}); s.textContent=(e.num?taskId(e.num):'TAREA')+' · '+(e.start?(tkLate(e)?'venció ':'')+shortDate(pd(evEnd(e))):'sin fecha');
+  g.append(l,s); if(e.doneAt) g.classList.add('done');
+  g.setAttribute('aria-label',`${e.num?taskId(e.num):'Tarea'} ${e.title||''}`);
+}
+async function tkLink(a,b){
+  const A=S.events.find(e=>e.id===a), B=S.events.find(e=>e.id===b); if(!A||!B||a===b||A.rel?.[b]||B.rel?.[a]) return;
+  const v={by:S.me?.id||null,at:Date.now()}; A.rel={...(A.rel||{}),[b]:v}; render();
+  try{ await S.db.collection('events').doc(a).update({rel:{[b]:v}}); }catch(e){ delete A.rel[b]; handleWriteError(e); render(); }
+}
+async function tkUnlink(l){
+  if(G.selEdge===l.id) G.selEdge=null;
+  for(const [x,y] of [[l.a,l.b],[l.b,l.a]]){ const e=S.events.find(o=>o.id===x); if(!e?.rel?.[y]) continue;
+    e.rel={...e.rel}; delete e.rel[y]; render();
+    try{ await S.db.collection('events').doc(x).update({rel:{[y]:null}}); }catch(err){ handleWriteError(err); } }
+}
+function tkGPanel(P_){
+  const {cal,cols}=G.tk, evs=S.events.filter(e=>e.blockId===cal.id), rels=tkRels(evs), ro=S.canWrite===false;
+  const item=(shape,label,onclick,extra)=>h('button',{type:'button',class:'gitem',onclick},shape,h('span',{class:'t',text:label}),extra||null);
+  const ev=id=>evs.find(e=>e.id===id), code=e=>e?.num?taskId(e.num):'TAREA', dot=e=>h('span',{class:'pdot',style:`--c:${ecol(e)}`});
+  const colName=e=>(cols.find(c=>c.k===tkColOf(e,cols))||cols[0]).name;
+  const pick=id=>{ const n=G.nodes.get('e:'+id); if(n) nodeClick(n); };
+  if(G.selEdge){
+    const l=rels.find(x=>x.id===G.selEdge), A=ev(l?.a), B=ev(l?.b);
+    P_.append(h('span',{class:'lbl',text:'Hilo'}),h('h3',{text:`${code(A)} ↔ ${code(B)}`}),
+      A?item(dot(A),A.title||'Sin título',()=>pick(A.id)):null, B?item(dot(B),B.title||'Sin título',()=>pick(B.id)):null,
+      l?.by?h('p',{class:'hint',text:`Unidas por ${person(l.by).name} ${ago(l.at)}`}):null,
+      !ro&&l?h('div',{class:'gactions'},h('button',{class:'btn danger',type:'button',onclick:()=>tkUnlink(l),text:'Romper hilo'})):null);
+    return;
+  }
+  const n=G.sel&&G.nodes.get(G.sel);
+  if(n&&n.kind==='task'){
+    const e=n.e, k=e.priority!=null&&PRIOS[e.priority]?e.priority:null, ls=rels.filter(l=>l.a===e.id||l.b===e.id), linking=G.linkFrom===n.id, who=e.who?person(e.who):null;
+    P_.append(h('div',{style:'display:flex;align-items:center;gap:8px'},dot(e),h('span',{class:'c-id',text:code(e)}),k!=null?h('span',{class:'meta',text:PRIOS[k].full}):null),
+      h('h3',{text:e.title||'Sin título'}),
+      h('p',{class:'hint',text:[colName(e),tkWhen(e),who?who.name:'Sin encargado'].join(' · ')}),
+      h('div',{class:'gactions'},h('button',{class:'btn blue',type:'button',onclick:x=>tkOpenTask(e,x.currentTarget),text:'Abrir'}),
+        ro?null:h('button',{class:'btn',type:'button',onclick:()=>{ G.linkFrom=linking?null:n.id; afterSelect(); },text:linking?'Cancelar':'Unir con otra tarea'})),
+      h('div',{class:'gsec'},h('span',{class:'lbl',text:`Hilos (${ls.length})`}),
+        ls.length?h('div',{class:'glist'},ls.map(l=>{ const o=ev(l.a===e.id?l.b:l.a); if(!o) return null;
+          return item(dot(o),`${code(o)} ${o.title||''}`,()=>pick(o.id),
+            ro?null:h('span',{class:'rm',role:'button',tabindex:'0','aria-label':'Romper hilo',title:'Romper hilo',text:'✕',onclick:x=>{ x.stopPropagation(); tkUnlink(l); },onkeydown:x=>{ if(x.key==='Enter'){ x.stopPropagation(); tkUnlink(l); } }})); }))
+          :h('p',{class:'hint',text:'Sin hilos. Usa “Unir con otra tarea” para conectar tareas que dependen una de otra, como el modelo y su animación.'})));
+    return;
+  }
+  if(n){
+    const list=G.edges.filter(x=>x.a===n.id||x.b===n.id).map(x=>G.nodes.get(x.a===n.id?x.b:x.a)).filter(x=>x&&x.kind==='task').map(x=>x.e).sort((x,y)=>(x.num||0)-(y.num||0));
+    P_.append(h('span',{class:'lbl',text:n.kind==='col'?'Columna':'Encargado'}),h('h3',{text:n.kind==='person'?person(n.uid).name:n.label}),
+      h('p',{class:'hint',text:`${list.length} ${list.length===1?'tarea':'tareas'}${n.kind==='person'?` · ${list.filter(e=>!e.doneAt).length} abiertas`:''}`}),
+      h('div',{class:'glist'},list.map(e=>item(dot(e),`${code(e)} ${e.title||''}`,()=>pick(e.id)))));
+    return;
+  }
+  const hubs=k=>[...G.nodes.values()].filter(x=>x.kind===k);
+  if(G.open.tcol==null) G.open.tcol=true;
+  const sec=(key,shape,label,items)=>{ const open=G.open[key];
+    return h('div',{class:'gsec'},h('button',{type:'button',class:'sh','aria-expanded':String(open),onclick:()=>{ G.open[key]=!open; renderGPanel(); }},shape,label,h('span',{class:'n',text:items.length}),h('span',{class:'pm',text:open?'−':'+'})),
+      open?h('div',{class:'glist'},items):null); };
+  P_.append(h('span',{class:'lbl',text:'Índice'}),h('h3',{text:'Red de tareas'}),
+    h('p',{class:'hint',text:evs.length?'Toca un nodo para ver sus conexiones. Arrastra los nodos o el fondo; doble clic abre la tarea.':'Cuando agregues tareas, aquí aparecen conectadas con su columna y su encargado.'}),
+    sec('tcol',h('span',{class:'shape sq'}),'Columnas',hubs('col').sort((x,y)=>x.ci-y.ci).map(x=>item(h('span',{class:'shape sq'}),x.label,()=>nodeClick(x)))),
+    sec('person',h('span',{class:'pdot',style:'--c:var(--fg-soft)'}),'Personas',hubs('person').map(x=>{ const p=person(x.uid); return item(h('img',{class:'av',src:p.avatar,alt:''}),p.name,()=>nodeClick(x)); })),
+    sec('link',h('span',{class:'pdot',style:'--c:var(--accent)'}),'Hilos',rels.map(l=>item(h('span',{class:'pdot',style:'--c:var(--accent)'}),`${code(ev(l.a))} ↔ ${code(ev(l.b))}`,()=>{ G.selEdge=l.id; G.sel=null; afterSelect(); }))));
+}
 
 /* ---------- marcos del Canvas: agrupan capturas y videos; su título es un bug o una tarea con su ID ---------- */
 CV_TOOLS.splice(4,0,{k:'frame',n:'Marco: agrupa capturas y videos de un bug o tarea',key:'F',ico:ICON_FRAME});

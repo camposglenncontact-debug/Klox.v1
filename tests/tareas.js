@@ -78,6 +78,43 @@ async function dragTo(p, from, to){
   const pend = await E(c, () => { const it = myTasks(S.me.id).find(x => x.title === 'Sonido del menú'); return it ? { b: bucketOf(it), m: taskMeta(it) } : null; });
   ok('en Mis pendientes sale como "Sin fecha" con su ID', pend && pend.b === 'nodate' && /^TAREA-\d{3} · Sin fecha/.test(pend.m), JSON.stringify(pend));
 
+  /* ---- Lista y Red del tablero de tareas ---- */
+  await E(c, () => { selectBlock(blocksOf(S.noteId).find(x => x.type === 'tasks').id); return true; }); await c.waitForTimeout(500);
+  ok('el tablero de tareas tiene Tablero / Lista / Red', await c.$eval('#tkViews', e => !e.hidden && getComputedStyle(e).display !== 'none'));
+  await c.click('#tkvList'); await c.waitForSelector('.tk-table tbody tr');
+  const rows = await c.$$eval('.tk-table tbody tr', a => a.map(r => [...r.cells].map(td => td.textContent.trim())));
+  ok('Lista: una fila por tarea con ID, estado y fechas', rows.length === 2 && rows.every(r => /^TAREA-\d{3}$/.test(r[0])) && rows.some(r => /Sonido del menú/.test(r[1]) && /Sin fecha/.test(r[3])), JSON.stringify(rows));
+  await c.selectOption('.tk-table tr:has-text("Sonido del menú") .tk-stsel', 'doing'); await c.waitForTimeout(900);
+  const st2 = await E(c, () => S.events.find(x => x.title === 'Sonido del menú').tstat);
+  ok('Lista: cambiar el estado ahí mismo la mueve de columna', st2 === 'doing', st2);
+  await c.screenshot({ path: out('tareas-lista.png') });
+  await c.click('.tk-table tr:has-text("Sonido del menú") td.tdesc'); await c.waitForSelector('#e_title');
+  ok('Lista: tocar la fila abre la tarea', await c.$eval('#e_title', e => e.value) === 'Sonido del menú');
+  await E(c, () => closeOverlay()); await c.waitForTimeout(400);
+  await c.click('#tkvGraph'); await c.waitForSelector('.graph-wrap .gn-task'); await c.waitForTimeout(1800);
+  const gr = await E(c, () => ({ tasks: document.querySelectorAll('.gn-task').length, cols: [...document.querySelectorAll('.gn-col .gh')].map(x => x.textContent), people: document.querySelectorAll('.gn-person').length, title: document.querySelector('.gpanel h3')?.textContent }));
+  ok('Red: tareas con su columna y su encargado', gr.tasks === 2 && gr.cols.includes('Hecho') && gr.cols.includes('En curso') && gr.people === 1 && gr.title === 'Red de tareas', JSON.stringify(gr));
+  const tids = await E(c, () => ({ a: S.events.find(x => x.title === 'Sonido del menú').id, b: S.events.find(x => x.title === 'Animar la intro').id }));
+  await E(c, x => { nodeClick(G.nodes.get('e:' + x.a)); return true; }, tids); await c.waitForTimeout(300);
+  await c.click('.gpanel button:has-text("Unir con otra tarea")');
+  ok('Red: pide tocar la otra tarea', /Toca la tarea que quieres unir/.test(await c.textContent('.ghint')));
+  await E(c, x => { nodeClick(G.nodes.get('e:' + x.b)); return true; }, tids); await c.waitForTimeout(1200);
+  const ln = await E(c, x => ({ rel: !!S.events.find(e => e.id === x.a).rel?.[x.b], edges: G.edges.filter(e => e.kind === 'link').length, hilos: document.querySelector('.gpanel')?.textContent.includes('Hilos (1)') }), tids);
+  const dbRel = (await adminGet(`desks/${D}/events/${tids.a}`)).fields?.rel?.mapValue?.fields?.[tids.b];
+  ok('Red: unir dos tareas con un hilo y se guarda', ln.rel && ln.edges === 1 && !!dbRel, JSON.stringify(ln));
+  await c.screenshot({ path: out('tareas-red.png') });
+  await c.click('.gpanel .glist .rm'); await c.waitForTimeout(1000);
+  const ln2 = await E(c, x => ({ rel: !!S.events.find(e => e.id === x.a).rel?.[x.b], edges: G.edges.filter(e => e.kind === 'link').length }), tids);
+  const dbRel2 = (await adminGet(`desks/${D}/events/${tids.a}`)).fields?.rel?.mapValue?.fields?.[tids.b];
+  ok('Red: romper el hilo', !ln2.rel && ln2.edges === 0 && !dbRel2, JSON.stringify(ln2));
+  /* la red de bugs sigue igual después */
+  const bugNet = await E(c, async () => { const tn = S.noteId; openApp(LEGACY_NOTE); await new Promise(r => setTimeout(r, 400)); selectBlock(LEGACY_BLOCK); setView('graph'); await new Promise(r => setTimeout(r, 600));
+    const o = { title: document.querySelector('.gpanel h3')?.textContent, tasks: document.querySelectorAll('.gn-task').length }; setView('board'); openApp(tn); return o; });
+  ok('la Red de bugs sigue funcionando', bugNet.title === 'Red de bugs' && bugNet.tasks === 0, JSON.stringify(bugNet));
+  await c.waitForTimeout(500);
+  await E(c, () => { selectBlock(blocksOf(S.noteId).find(x => x.type === 'tasks').id); return true; }); await c.waitForTimeout(300);
+  await c.click('#tkvBoard'); await c.waitForSelector('.tk-card');
+
   /* ---- marcos en el canvas ---- */
   await pickTemplate(c, 'Canvas'); await c.waitForSelector('.cv');
   await E(c, () => { cvAdd('note', { x: 0, y: 0 }, { text: 'Captura 1' }); cvAdd('note', { x: 260, y: 40 }, { text: 'Captura 2' }); }); await c.waitForTimeout(500);
