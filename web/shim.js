@@ -690,7 +690,7 @@
     if (!ME.member || D.role !== 'owner'){ say.textContent = 'Solo puedes pasar notas a tu propio escritorio.'; card.append(back); return; }
     const file = el('input', { type: 'file', accept: '.klox', hidden: true });
     const pick = el('button', { type: 'button', textContent: 'Elegir archivo .klox', onclick: () => file.click() });
-    say.textContent = 'Elige el archivo de migración (.klox). Trae notas, ventanas, eventos, hojas, canvas, post-its, imágenes y videos a tu escritorio.';
+    say.textContent = 'Elige el archivo de migración (.klox). Trae notas, ventanas, tareas, hojas, canvas, post-its, imágenes y videos a tu escritorio.';
     card.append(file, pick, back);
     file.onchange = async () => {
       const f = file.files[0]; if (!f) return;
@@ -701,7 +701,7 @@
         const n = parseInt(top.slice(6, 16), 10); head = JSON.parse(await f.slice(17, 17 + n).text()); base = 17 + n;
       } catch (e){ say.textContent = 'No pude leer ese archivo: ' + e.message; return; }
       if (head.owner !== ME.id){ say.textContent = 'Este archivo es de otra cuenta: sus datos personales son de ' + head.owner + ' y tu acceso usa ' + ME.id + '. Revisa el id en members/' + ME.email + '.'; return; }
-      const NAMES = { notes: 'notas', blocks: 'pestañas', tickets: 'reportes', comments: 'comentarios', links: 'enlaces', events: 'eventos', meta: 'ajustes', requests: 'permisos', messages: 'mensajes', sheets: 'hojas', canvas: 'canvas', venns: 'diagramas de Venn', styles: 'guías de estilo', ties: 'hilos', groups: 'grupos', team: 'equipo' };
+      const NAMES = { notes: 'notas', blocks: 'pestañas', tickets: 'reportes', comments: 'comentarios', links: 'enlaces', events: 'tareas', meta: 'ajustes', requests: 'permisos', messages: 'mensajes', sheets: 'hojas', canvas: 'canvas', venns: 'diagramas de Venn', styles: 'guías de estilo', ties: 'hilos', groups: 'grupos', team: 'equipo' };
       const per = {}; head.docs.forEach(d => { const c = d.path.startsWith('data/users/') ? 'tus cosas del escritorio' : NAMES[d.path.split('/')[0]] || d.path.split('/')[0]; per[c] = (per[c] || 0) + 1; });
       const bytes = head.assets.reduce((a, x) => a + x.size, 0);
       let existing = 0;

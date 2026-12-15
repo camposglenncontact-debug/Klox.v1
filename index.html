@@ -2065,6 +2065,10 @@ body.tone-oscuro .tl{--tl-side:rgba(var(--glass-rgb),.32)}
 .tk-parchip .k{color:var(--fg-soft);flex:none}
 .tk-parchip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media (max-width:719px){.tl-label .c-id,.tl-kn{display:none}.tl-lab2.sub{padding-left:12px}.tl-lab2{padding-right:4px}}
+.tk-whohint{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fg-soft);line-height:1.35;margin-top:-4px}
+.tk-whohint .ic{display:grid;place-items:center;flex:none;opacity:.75}
+.tk-whohint .ic svg{width:14px;height:14px}
+.tk-whohint span:last-child{margin-left:2px}
 
 /* web propia: desk name, role and Compartir in the top bar */
 .deskbar .db-l{display:flex;align-items:center;gap:8px;min-width:0}
@@ -2182,7 +2186,7 @@ svg.lk.hidm{color:var(--accent)}
         </label>
         <button class="ibtn kb" id="rFilter" type="button" title="Filtros" aria-label="Filtros" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
         <button class="btn aero kb" id="btnNew" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="t" id="btnNewT">Nuevo bug</span></button>
-        <button class="btn aero cal" id="btnEvent" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="t">Nuevo evento</span></button>
+        <button class="btn aero cal" id="btnEvent" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="t">Nueva tarea</span></button>
         <button class="btn aero tk" id="btnTask" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="t">Nueva tarea</span></button>
         <button class="ibtn" id="blockMenu" type="button" aria-label="Opciones del bloque" title="Opciones del bloque"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       </div>
@@ -2462,7 +2466,7 @@ function renderSoon(){ if(RQ) return; RQ=requestAnimationFrame(()=>{ RQ=0; rende
 function render(){
   if(RQ){ cancelAnimationFrame(RQ); RQ=0; }
   if(S.dragging) return;
-  tkReconcile();
+  tkReconcile(); tkEnsureNums();
   applyLock(); renderMe(); renderDesk(); renderAvisos(); renderTeamBtn(); renderInboxBtn(); if(IB.el) fillInbox();
   if(S.min) return;
   const n=curNote(); if(!n){ minimizeApp(); return; }
@@ -3142,7 +3146,7 @@ function fillWidget(el,n){
   else if(blocks.some(x=>x.type==='calendar')){
     const cids=new Set(blocks.filter(x=>x.type==='calendar').map(x=>x.id)); const t0=ymd(todayD());
     const up=S.events.filter(e=>cids.has(e.blockId)&&e.start&&evEnd(e)>=t0).sort((x,y)=>x.start.localeCompare(y.start));
-    const box=h('span',{class:'w-evs'},h('span',{class:'w-cap',text:up.length?'Próximos':'Sin eventos próximos'}));
+    const box=h('span',{class:'w-evs'},h('span',{class:'w-cap',text:up.length?'Próximos':'Sin tareas próximas'}));
     up.slice(0,3).forEach(e=>box.append(h('span',{class:'w-ev'},h('span',{class:'pdot',style:`--c:${ecol(e)}`}),h('span',{class:'t',text:e.title||'Sin título'}),
       h('span',{class:'d',text:e.start<=t0?'hoy':shortDate(pd(e.start))}))));
     if(up.length>3) box.append(h('span',{class:'w-ev',text:`y ${up.length-3} más`}));
@@ -3327,7 +3331,7 @@ async function deleteBlockData(b){
   if(S.styles[b.id]) await S.db.collection('styles').doc(b.id).delete();
   if(!b.virtual) await S.db.collection('blocks').doc(b.id).delete();
 }
-function evCountText(b){ const n=S.events.filter(e=>e.blockId===b.id).length; return n?` y ${n} ${n===1?'evento':'eventos'}`:''; }
+function evCountText(b){ const n=S.events.filter(e=>e.blockId===b.id).length; return n?` y ${n} ${n===1?'tarea':'tareas'}`:''; }
 function countText(b){ const n=S.allTickets.filter(t=>blockOf(t)===b.id).length; const W=words(b); return n?` y ${n} ${n===1?W.one:W.many}`:''; }
 function deleteBlock(b,origin){
   confirmDanger({title:'¿Eliminar este bloque?',okText:'Eliminar bloque',
@@ -3400,7 +3404,7 @@ function noteSummary(n){
   const cids=new Set(bs.filter(b=>b.type==='calendar').map(b=>b.id));
   if(cids.size){ const t0=ymd(todayD());
     const up=S.events.filter(e=>cids.has(e.blockId)&&e.start&&evEnd(e)>=t0).sort((x,y)=>x.start.localeCompare(y.start))[0];
-    return up?{t:`${up.start<=t0?'Hoy':shortDate(pd(up.start))} · ${up.title||'Sin título'}`,c:ecol(up)}:{t:'Sin eventos próximos'}; }
+    return up?{t:`${up.start<=t0?'Hoy':shortDate(pd(up.start))} · ${up.title||'Sin título'}`,c:ecol(up)}:{t:'Sin tareas próximas'}; }
   if(bs.some(b=>b.type==='metrics')){ const x=myMx(); if(x){ const W=mxWork(x.u); return {t:W.total?`Métricas · llevas ${W.pct}% de tus tareas, desempeño ${x.score} de 100`:`Métricas · tu desempeño ${x.score} de 100`}; } }
   const sgb=bs.find(b=>b.type==='style'); if(sgb){ const k=styCount(sgb.id); return {t:`Guía de estilo · ${k} ${k===1?'referencia':'referencias'}`}; }
   const cb=bs.find(b=>b.type==='canvas'&&cvCount(b.id)); if(cb){ const k=cvItems(cb.id).filter(i=>i.t!=='line').length; return {t:`Canvas · ${k} ${k===1?'elemento':'elementos'}`}; }
@@ -3698,6 +3702,7 @@ function taskMeta(it){
   } else if(it.kind==='e') parts.push('Sin fecha');
   else parts.push(`${bugId(it.x.num)} · ${PRIOS[it.prio]?.name||''}`);
   if(it.kind==='e'&&it.x.num) parts.unshift(taskId(it.x.num));
+  const sn=it.kind==='e'&&!it.done&&tkStatName(it.x); if(sn) parts.push(sn);
   const pm=it.kind==='e'&&tkParentOf(it.x); if(pm) parts.push('Parte de “'+trunc(pm.title||'Sin título',30)+'”');
   parts.push(it.note.title||'Nota sin título');
   return parts.join(' · ');
@@ -3791,7 +3796,7 @@ function fillPend(){
   const open=items.filter(i=>!i.done), unseen=open.filter(i=>!i.seen).length;
   const other=!!PP.uid&&PP.uid!==S.me?.id, who=other?person(PP.uid).name:'';
   const body=h('div',{class:'pop-body pk-body'});
-  if(!open.length) body.append(h('div',{class:'pk-none'},h('span',{class:'pk-none-ico'},svgEl(ICON_TICK)),h('b',{text:'Nada por hacer'}),h('span',{text:'Cuando te asignen un evento o una tarjeta, aparece aquí al momento.'})));
+  if(!open.length) body.append(h('div',{class:'pk-none'},h('span',{class:'pk-none-ico'},svgEl(ICON_TICK)),h('b',{text:'Nada por hacer'}),h('span',{text:'Cuando te asignen una tarea o un bug, aparece aquí al momento.'})));
   for(const [k,label] of BUCKETS){
     const sec=items.filter(i=>bucketOf(i)===k); if(!sec.length) continue;
     body.append(h('section',{class:'pk-sec'+(k==='late'?' late':'')},h('h3',{class:'pk-h'},label,h('span',{text:String(sec.length)})),h('div',{class:'pk-list'},sec.map(it=>taskRow(it,true,other)))));
@@ -5162,7 +5167,7 @@ function stuckDialog(kind,x,origin,back){
   const pop=h('div',{class:'pop glass small stk-pop',role:'dialog','aria-modal':'true','aria-label':'Pedir ayuda'},
     h('div',{class:'pop-head'},h('span',{class:'stk-pi','aria-hidden':'true'},svgEl(ICON_HELP)),h('h2',{text:s?'Cambiar tu pedido de ayuda':'Pedir ayuda'}),closeBtn()),
     h('div',{class:'pop-body'},
-      h('p',{class:'prose'},'Con ',h('strong',{text:`“${title}”`}),'. Todo el equipo lo ve en la tarjeta o el evento, igual que las ✓✓, y le sale un aviso arriba del escritorio.'),
+      h('p',{class:'prose'},'Con ',h('strong',{text:`“${title}”`}),'. Todo el equipo lo ve en la tarjeta o la tarea, igual que las ✓✓, y le sale un aviso arriba del escritorio.'),
       h('div',{class:'field'},h('label',{class:'lbl',for:'stk_why',text:'¿En qué te atoraste?'}),why),
       others.length?h('div',{class:'field'},h('span',{class:'lbl',text:'¿A quién le llega el aviso?'}),chips):null),
     h('div',{class:'pop-foot'},h('span'),h('button',{class:'btn blue',type:'button',onclick:send},s?'Guardar':'Pedir ayuda')));
@@ -5302,10 +5307,10 @@ function statusStamp(t,to){
 const MX={per:store.get('mx:per',14),who:store.get('mx:who',''),el:null,sig:'',tip:null};
 const DAY=864e5, PW=[1,2,3,5,8,13];
 const PILLARS=[
-  {k:'farm',name:'Tareas terminadas',sub:'Bugs arreglados y eventos hechos',how:'100 = una tarea terminada (bug arreglado o evento hecho) por cada día hábil del periodo.'},
-  {k:'obj',name:'Entregas a tiempo',sub:'Eventos en su fecha y bugs importantes',how:'Eventos que vencían en el periodo y se terminaron a tiempo (60%), más los bugs Major o mayores que cerraste de los que te tocan (40%).'},
+  {k:'farm',name:'Tareas terminadas',sub:'Bugs arreglados y tareas hechas',how:'100 = una tarea terminada (bug arreglado o tarea hecha) por cada día hábil del periodo.'},
+  {k:'obj',name:'Entregas a tiempo',sub:'Tareas en su fecha y bugs importantes',how:'Tareas que vencían en el periodo y se terminaron a tiempo (60%), más los bugs Major o mayores que cerraste de los que te tocan (40%).'},
   {k:'vis',name:'Reportar y avisar',sub:'Bugs reportados, ✓✓, comentarios y notas',how:'Puntos: bug reportado 12, pedir ayuda 10, comentario 5, nota u hoja editada 6, hilo 6, ✓✓ 4. 100 = 80 puntos por semana.'},
-  {k:'surv',name:'Sin atrasos ni reabiertos',sub:'Baja con atrasos, urgentes viejos y reabiertos',how:'Empieza en 100. Resta 20 por evento atrasado, 12 por Critical o Blocker abierto hace más de 3 días, 10 por bug reabierto, 10 si llevas más de 2 días atorado y 3 por cada pendiente arriba de 8.'},
+  {k:'surv',name:'Sin atrasos ni reabiertos',sub:'Baja con atrasos, urgentes viejos y reabiertos',how:'Empieza en 100. Resta 20 por tarea atrasada, 12 por Critical o Blocker abierto hace más de 3 días, 10 por bug reabierto, 10 si llevas más de 2 días atorado y 3 por cada pendiente arriba de 8.'},
   {k:'team',name:'Ayudar a los demás',sub:'Ayudas, revisiones y comentarios',how:'Puntos: ayudar a quien pidió ayuda 25, verificar el bug de alguien más 10, comentar el bug de alguien más 6, hilo 4, mensaje 2 (hasta 20). 100 = 60 puntos por semana.'},
   {k:'cons',name:'Avance diario',sub:'Días hábiles con algún avance',how:'Días hábiles con alguna actividad, entre los días hábiles del periodo.'}];
 const BG={
@@ -5323,7 +5328,7 @@ const BADGES=[
   {k:'boss',name:'Resuelve críticos',desc:'Cerró un bug Critical o Blocker.'},
   {k:'hawk',name:'Detecta problemas',desc:'Reportó 3 bugs o más.'},
   {k:'life',name:'Apoyo al equipo',desc:'Ayudó a alguien que pidió ayuda.'},
-  {k:'time',name:'Entregas puntuales',desc:'Entregó a tiempo todos sus eventos (2 o más).'},
+  {k:'time',name:'Entregas puntuales',desc:'Entregó a tiempo todas sus tareas (2 o más).'},
   {k:'fast',name:'Respuesta rápida',desc:'Marca ✓✓ en menos de una hora, en promedio (2 o más).'},
   {k:'streak',name:'Avance constante',desc:'3 días hábiles seguidos o más con avance.'},
   {k:'chron',name:'Mantiene informados',desc:'Quien más reportó y avisó del equipo en el periodo.'},
@@ -5427,7 +5432,7 @@ function mxFocus(x){
     farm:r.open?`Cierra una tarea chica al día. ${me?'Tienes':'Tiene'} ${r.open} ${r.open===1?'pendiente':'pendientes'}; empieza por la más rápida.`:'Pide o toma una tarea del tablero; sin tareas asignadas no sube.',
     obj:nextEv?`Termina antes de su fecha “${nextEv.title||'Sin título'}” (vence ${shortDate(pd(evEnd(nextEv)))}).`:'Cierra un bug Major o mayor de los que te tocan.',
     vis:'Marca ✓✓ en cuanto te llegue una tarea y reporta los bugs que encuentres, aunque sean chicos.',
-    surv:r.late?`${me?'Tienes':'Tiene'} ${r.late} ${r.late===1?'evento atrasado':'eventos atrasados'}: mueve la fecha o usa “Pedir ayuda”.`:r.urgentOld?'Hay un Critical o Blocker abierto hace días: ciérralo o pide ayuda.':'Evita reabrir bugs: prueba bien antes de marcar arreglado.',
+    surv:r.late?`${me?'Tienes':'Tiene'} ${r.late} ${r.late===1?'tarea atrasada':'tareas atrasadas'}: mueve la fecha o usa “Pedir ayuda”.`:r.urgentOld?'Hay un Critical o Blocker abierto hace días: ciérralo o pide ayuda.':'Evita reabrir bugs: prueba bien antes de marcar arreglado.',
     team:'Revisa “Piden ayuda” en Equipo, comenta un bug de alguien más o verifica uno que ya esté arreglado.',
     cons:'Avanza un poco cada día hábil en vez de juntar todo al final.'}[P.k];
   return {P,v:x.p[P.k],act,tu};
@@ -5454,7 +5459,7 @@ function mxTime(W,b){
 }
 function mxVerdict(W,T,me,team){
   const ll=me?'Llevas':team?'El equipo lleva':'Lleva', left=W.total-W.done;
-  if(!W.total) return {k:'none',t:'Sin tareas',s:'Cuando tenga bugs o eventos asignados, aquí se ve su avance.'};
+  if(!W.total) return {k:'none',t:'Sin tareas',s:'Cuando tenga bugs o tareas asignadas, aquí se ve su avance.'};
   if(W.done===W.total) return {k:'good',t:'Todo terminado',s:`${me?'Terminaste':team?'El equipo terminó':'Terminó'} ${W.total===1?'la tarea asignada':`las ${W.total} tareas asignadas`}.`};
   if(!T) return {k:'none',t:`${W.pct}% terminado`,s:'Agenda tareas con fecha en un calendario o pon una fecha límite para comparar contra el tiempo.'};
   if(T.over) return {k:'bad',t:'Fuera de tiempo',s:`La fecha pasó hace ${T.overDays} ${T.overDays===1?'día':'días'} y ${left===1?'falta 1 tarea':`faltan ${left} tareas`}.`};
@@ -5472,7 +5477,7 @@ function mxProgress(u,b,title){
     h('div',{class:'mx-prh'},h('h3',{class:'mx-h',text:title}),mxPill(V),
       !ro?h('button',{type:'button',class:'btn mx-refb','data-k':'ref',onclick:e=>mxRefDialog(b,e.currentTarget,W)},T?'Cambiar fecha':'Poner fecha límite'):null),
     h('p',{class:'mx-vs',text:V.s}),
-    row('Avance general',W.pct,'work',W.total?`${W.done} de ${W.total} · ${W.pct}%`:'—','Bugs arreglados o verificados y eventos hechos, de todo lo asignado'+(u?' a esta persona.':' en el escritorio.')),
+    row('Avance general',W.pct,'work',W.total?`${W.done} de ${W.total} · ${W.pct}%`:'—','Bugs arreglados o verificados y tareas hechas, de todo lo asignado'+(u?' a esta persona.':' en el escritorio.')),
     T?row('Tiempo',T.pct,'time'+(T.over?' over':''),T.over?`Se pasó ${T.overDays} ${T.overDays===1?'día':'días'}`:`Día ${T.day} de ${T.days} · ${T.pct}%`,`Del ${dm(T.start)} (primera tarea) al ${dm(T.end)}. ${refTxt}.`)
      :row('Tiempo',0,'time','—','Sin fecha: agenda tareas con fecha o pon una fecha límite.'),
     h('p',{class:'mx-note',text:T?`Del ${dm(T.start)} al ${dm(T.end)} · ${T.kind==='deadline'?'fecha límite':`última tarea: “${T.title}”`}`:'El tiempo se mide hasta la fecha de la última tarea o hasta una fecha límite.'}));
@@ -5529,9 +5534,9 @@ function mxKpis(x,per){
   const ack=median(r.acks), ack0=median(r0.acks), cyc=median(r.cycle), cyc0=median(r0.cycle);
   const tile=(label,val,unit,delta,tip)=>h('div',{class:'mx-kpi',tabindex:'0','data-tip':tip},h('span',{class:'mx-kl',text:label}),h('span',{class:'mx-kv'},h('b',{text:val}),unit?h('small',{text:unit}):null),delta);
   return h('div',{class:'mx-kpis'},
-    tile('Terminadas',String(r.done),r.done===1?'tarea':'tareas',mxDelta(r.done,r0.done,true),'Bugs que pasaron a arreglado o verificado y eventos marcados como hechos en el periodo.'),
+    tile('Terminadas',String(r.done),r.done===1?'tarea':'tareas',mxDelta(r.done,r0.done,true),'Bugs que pasaron a arreglado o verificado y tareas marcadas como hechas en el periodo.'),
     tile('Impacto',String(r.pts),'pts',mxDelta(r.pts,r0.pts,true),'Puntos por prioridad de lo terminado: Low 1, Minor 2, Major 3, Major+ 5, Critical 8, Blocker 13.'),
-    tile('A tiempo',ot==null?'—':ot+'%',ot==null?'':`${r.onTime} de ${r.due}`,ot==null?h('span',{class:'mx-d same',text:'sin entregas con fecha'}):mxDelta(ot,ot0,true,v=>v+'%'),'Eventos con fecha que vencían en el periodo y se marcaron como hechos antes de que terminara su último día.'),
+    tile('A tiempo',ot==null?'—':ot+'%',ot==null?'':`${r.onTime} de ${r.due}`,ot==null?h('span',{class:'mx-d same',text:'sin entregas con fecha'}):mxDelta(ot,ot0,true,v=>v+'%'),'Tareas con fecha que vencían en el periodo y se marcaron como hechos antes de que terminara su último día.'),
     tile('Ve sus tareas en',fmtDur(ack),'',ack==null?h('span',{class:'mx-d same',text:'sin ✓✓ en este periodo'}):mxDelta(ack,ack0,false,fmtDur),'Tiempo típico (mediana) entre que se crea una tarea para esta persona y que la marca con ✓✓.'),
     tile('Ciclo de un bug',fmtDur(cyc),'',cyc==null?h('span',{class:'mx-d same',text:'sin bugs cerrados'}):mxDelta(cyc,cyc0,false,fmtDur),'Tiempo típico (mediana) desde que un bug entra a En progreso (o se crea) hasta que queda arreglado.'));
 }
@@ -5610,7 +5615,7 @@ function mxHow(origin){
     h('div',{class:'pop-head'},h('h2',{text:'Cómo se calcula'}),closeBtn()),
     h('div',{class:'pop-body'},
       h('p',{class:'prose',text:'Todo sale de lo que el equipo ya hace en el escritorio: tableros de bugs, calendarios, ✓✓, pedidos de ayuda, comentarios, notas, hojas, hilos y mensajes. Todos ven lo mismo, y cada número dice de dónde sale.'}),
-      h('p',{class:'prose'},h('b',{text:'Avance general: '}),'tareas terminadas entre todas las asignadas (bugs arreglados o verificados y eventos hechos).'),
+      h('p',{class:'prose'},h('b',{text:'Avance general: '}),'tareas terminadas entre todas las asignadas (bugs arreglados o verificados y tareas hechas).'),
       h('p',{class:'prose'},h('b',{text:'Tiempo: '}),'del día de la primera tarea asignada a la fecha de la última tarea con fecha, o a la fecha límite si no hay o si la eliges. Adelantado: el avance va 10 puntos o más arriba del tiempo. A tiempo: dentro de 10 puntos. Atrasado: 10 puntos o más abajo.'),
       h('p',{class:'prose'},h('b',{text:'Desempeño general: '}),'el promedio de las seis áreas, de 0 a 100. Las que no tienen datos todavía cuentan como 50.'),
       h('dl',{class:'mx-dl'},PILLARS.map(P=>[h('dt',{},h('b',{text:P.name})),h('dd',{text:P.how})]).flat()),
@@ -7166,7 +7171,7 @@ function renderCalendar(board,b){
   const evs=blockEvents(b.id);
   const mS=ymd(cur), mE=ymd(new Date(cur.getFullYear(),cur.getMonth()+1,0));
   const nIn=evs.filter(e=>e.start<=mE&&evEnd(e)>=mS).length;
-  $('#viewSub').textContent=`${nIn} ${nIn===1?'evento':'eventos'} este mes`;
+  $('#viewSub').textContent=`${nIn} ${nIn===1?'tarea':'tareas'} este mes`;
   if(CAL.view==='timeline') renderTimeline(board,b,evs,cur); else renderMonth(board,b,evs,cur);
 }
 
@@ -7184,7 +7189,7 @@ function renderMonth(board,b,evs,cur){
     for(let i=0;i<7;i++){ const d=addD(ws,i), ds=ymd(d);
       const lbl=d.getDate()===1?d.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.',''):String(d.getDate());
       row.append(h('div',{class:'cell'+(d.getMonth()!==cur.getMonth()?' out':'')+(ds===tdy?' today':'')+(i>=5?' we':''),style:`grid-column:${i+1}`,'data-date':ds,
-        title:canW?'Toca para agregar un evento este día':null,
+        title:canW?'Toca para agregar una tarea este día':null,
         onclick:e=>{ if(canW&&(e.target===e.currentTarget||e.target.classList.contains('dnum'))) openEvent(null,b,ds,e.currentTarget); }},
         h('span',{class:'dnum',text:lbl})));
     }
@@ -7284,12 +7289,12 @@ function openDayList(d,b,origin){
     h('div',{class:'pop-head'},h('h2',{text:shortDate(d)}),closeBtn()),
     h('div',{class:'pop-body'},h('div',{class:'glist'},list.map(e=>h('button',{type:'button',class:'gitem',onclick:ev=>{ closeOverlay(); openEvent(e,b,null,null); }},
       h('span',{class:'pdot',style:`--c:${ecol(e)}`}),h('span',{class:'t',text:e.title||'Sin título'}),h('span',{class:'c-id',text:rangeText(e)}))))),
-    S.canWrite!==false?h('div',{class:'pop-foot'},h('span'),h('button',{class:'btn blue',type:'button',onclick:()=>{ closeOverlay(); openEvent(null,b,ds,null); },text:'Agregar evento'})):null);
+    S.canWrite!==false?h('div',{class:'pop-foot'},h('span'),h('button',{class:'btn blue',type:'button',onclick:()=>{ closeOverlay(); openEvent(null,b,ds,null); },text:'Agregar tarea'})):null);
   openOverlay(pop,origin);
 }
 function openEvent(e,b,date,origin,opt={}){
   if(!b) return; const ro=S.canWrite===false; if(!e&&ro) return;
-  const t0=ymd(todayD()), tbs=tkBoardsFor(b.id), task=!!opt.task||tbs.length>0, tcols=tbs.length?tkCols(tbs[0]):null, nodate=!!opt.task&&!date;
+  const t0=ymd(todayD()), tbs=tkBoardsFor(b.id), task=true, tcols=tbs.length?tkCols(tbs[0]):TK_COLS, nodate=!!opt.task&&!date;
   const L=task?{one:'Tarea',neu:'Nueva tarea',ed:'Editar tarea',mk:'Crear tarea',del:'Borrar tarea'}:{one:'Evento',neu:'Nuevo evento',ed:'Editar evento',mk:'Crear evento',del:'Borrar evento'};
   const d=e?{...e}:{title:'',start:nodate?null:(date||t0),end:nodate?null:(date||t0),color:0,who:null,notes:''};
   const par=e?tkParentOf(e):(opt.parent&&S.events.find(x=>x.id===opt.parent&&!x.parent))||null, kidsNow=e&&!par?tkSubs(e.id):[], dv=kidsNow.length?tkDerive(e,kidsNow):null, derived=!!dv?.start, queue=[];
@@ -7298,9 +7303,8 @@ function openEvent(e,b,date,origin,opt={}){
   if(par) Object.assign(L,{one:'Subtarea',neu:'Nueva subtarea',ed:'Editar subtarea',mk:'Crear subtarea',del:'Borrar subtarea'});
   const title=h('input',{id:'e_title',value:d.title||'',placeholder:task?'Ej.: Animar la intro del nivel 2':'Ej.: Entrega del nivel 2',maxlength:'120','data-autofocus':''});
   const st=h('input',{id:'e_start',type:'date',value:d.start||''}), en=h('input',{id:'e_end',type:'date',value:d.start?evEnd(d):''});
-  const tsel=tcols&&!par?h('select',{id:'e_tstat',disabled:ro},tcols.map(c=>h('option',{value:c.k,text:c.name}))):null;
-  let sdv=!!e?.doneAt; const sdone=par?h('button',{type:'button',id:'e_sdone',class:'tk-sdone',role:'checkbox','aria-checked':String(sdv),disabled:ro,
-    onclick:ev=>{ sdv=!sdv; ev.currentTarget.setAttribute('aria-checked',String(sdv)); }},h('span',{class:'tk-chk','aria-hidden':'true'},svgEl(ICON_TICK)),h('span',{text:'Hecha'})):null;
+  const tsel=tcols?h('select',{id:'e_tstat',disabled:ro},tcols.map(c=>h('option',{value:c.k,text:c.name}))):null;
+  let sdv=false; const sdone=null;
   const cands=!ro&&!kidsNow.length&&(task||par)?S.events.filter(x=>x.blockId===b.id&&!x.parent&&x.id!==e?.id).sort((x,y)=>(!!x.doneAt-!!y.doneAt)||(y.num||0)-(x.num||0)):[];
   const psel=cands.length?h('select',{id:'e_parent'},h('option',{value:'',text:'Ninguna: es una tarea principal'}),cands.map(x=>h('option',{value:x.id,text:(x.num?taskId(x.num)+' · ':'')+trunc(x.title||'Sin título',48)}))):null;
   if(psel) psel.value=par?.id||'';
@@ -7354,10 +7358,11 @@ function openEvent(e,b,date,origin,opt={}){
       f('Título','e_title',title),
       psel?f('Dentro de','e_parent',psel):null,
       h('div',{class:'grid2'},f('Empieza','e_start',st),f('Termina','e_end',en)),
-      derived?h('p',{class:'hint',text:'Las fechas salen de sus subtareas: de la primera a la última.'}):task&&!ro?h('p',{class:'hint',text:par?'Puedes dejarla sin fecha.':'Puedes dejarla sin fecha: sale igual en el tablero de tareas.'}):null,
+      derived?h('p',{class:'hint',text:'Las fechas salen de sus subtareas: de la primera a la última.'}):task&&!ro?h('p',{class:'hint',text:par?'Puedes dejarla sin fecha.':tbs.length?'Puedes dejarla sin fecha: sale igual en el tablero de tareas.':'Puedes dejarla sin fecha: sale en “Sin fecha” del cronograma.'}):null,
       tsel?f('Estado','e_tstat',tsel):null, sdone?h('div',{class:'field'},sdone):null,
       h('div',{class:'field'},h('span',{class:'lbl',text:'Color'}),sw),
       f('Encargado','e_who',who), e&&e.who?ackLine('e',e):null, e&&e.who?stuckLine('e',e,()=>{ const f=S.events.find(v=>v.id===e.id)||e; openEvent(f,b,null); }):null,
+      !ro&&!(e&&e.who)?h('div',{class:'tk-whohint'},h('span',{class:'ic','aria-hidden':'true'},svgEl(ICON_CHECK2)),h('span',{class:'ic','aria-hidden':'true'},svgEl(ICON_HELP)),h('span',{text:'Elige un encargado: aquí verás si ya la vio (✓✓) y podrá pedir ayuda con el salvavidas.'})):null,
       h('div',{class:'field'},h('span',{class:'lbl',text:'Prioridad'}),pp), f('Notas','e_notes',notes),
       subSec,
       e&&task?frRefSection('e',e.id):null,
@@ -7634,10 +7639,12 @@ function tkSubBox(e){
     ...kids.slice(0,max).map(s=>tkSubRow(s,ro,{compact:true})),
     kids.length>max?h('span',{class:'tk-cs-more',text:`+${kids.length-max} más`}):null);
 }
+/* the column name while it is in the middle (En curso, En revisión…), for Mis pendientes */
+function tkStatName(e){ if(!e||e.doneAt) return null; const tb=tkBoardsFor(e.blockId)[0], cs=tb?tkCols(tb):TK_COLS, i=cs.findIndex(c=>c.k===tkColOf(e,cs)); return i>0&&i<cs.length-1?cs[i].name:null; }
 const tkSubCount=e=>{ if(e.parent) return null; const d=tkDerive(e); return d?h('span',{class:'ev-n',text:` ${d.k}/${d.n}`}):null; };
 /* cronograma: each main task with its subtasks under it (they fold) */
 function tlBuildRows(rows,b,from,days,dw,LW){
-  const all=S.events.filter(x=>x.blockId===b.id), tkOn=tkBoardsFor(b.id).length>0, ids=new Map(all.map(x=>[x.id,x]));
+  const all=S.events.filter(x=>x.blockId===b.id), tkOn=true, ids=new Map(all.map(x=>[x.id,x]));
   const top0=x=>{ const p=x.parent&&ids.get(x.parent); return p&&!p.parent?p:null; };
   const kids=new Map(); all.forEach(x=>{ const p=top0(x); if(p){ if(!kids.has(p.id)) kids.set(p.id,[]); kids.get(p.id).push(x); } });
   const top=all.filter(x=>!top0(x));
@@ -7648,7 +7655,7 @@ function tlBuildRows(rows,b,from,days,dw,LW){
   dated.forEach(e=>put(e,kids.get(e.id)));
   if(nd.length){ rows.append(h('div',{class:'tl-row tl-ndcap'},h('div',{class:'tl-side tl-ndl'},h('span',{text:'Sin fecha'}),h('b',{text:nd.length}))));
     nd.forEach(e=>put(e,kids.get(e.id))); }
-  if(!dated.length&&!nd.length) rows.append(h('div',{class:'tl-row tl-erow'},h('div',{class:'tl-side','aria-hidden':'true'}),h('div',{class:'tl-empty',text:S.canWrite===false?'Sin eventos todavía.':'Sin eventos todavía. Toca “Nuevo evento” para agregar el primero.'})));
+  if(!dated.length&&!nd.length) rows.append(h('div',{class:'tl-row tl-erow'},h('div',{class:'tl-side','aria-hidden':'true'}),h('div',{class:'tl-empty',text:S.canWrite===false?'Sin tareas todavía.':'Sin tareas todavía. Toca “Nueva tarea” para agregar la primera.'})));
 }
 function tlRow(e,b,from,days,dw,LW,o){
   const ro=S.canWrite===false, ks=o.kids||null, open=ev=>openEvent(S.events.find(x=>x.id===e.id)||e,b,null,ev.currentTarget);

@@ -139,11 +139,11 @@ const SUBS = ['Bocetos', 'Modelado', 'Texturas'];
 
   /* diálogo de una subtarea */
   await c.click('.tk-card .tk-sub:has-text("Pulir luces") .tk-sub-t'); await c.waitForSelector('#e_title'); await c.waitForTimeout(400);
-  const ds = await E(c, () => ({ h: document.querySelector('.pop h2').textContent, chip: document.querySelector('.tk-parchip')?.textContent, stat: !!document.querySelector('#e_tstat'), done: document.querySelector('#e_sdone')?.getAttribute('aria-checked'), subs: !!document.querySelector('.tk-subs') }));
-  ok('el diálogo de una subtarea dice de qué tarea es parte y tiene "Hecha"', ds.h === 'Editar subtarea' && /Parte de.*Nivel 2/.test(ds.chip || '') && !ds.stat && ds.done === 'false' && !ds.subs, JSON.stringify(ds));
+  const ds = await E(c, () => ({ h: document.querySelector('.pop h2').textContent, chip: document.querySelector('.tk-parchip')?.textContent, stat: document.querySelector('#e_tstat')?.value, hint: !!document.querySelector('.tk-whohint'), ack: !!document.querySelector('.pop .ackline'), help: !!document.querySelector('.pop .stk-btn'), subs: !!document.querySelector('.tk-subs') }));
+  ok('la subtarea tiene la misma ficha: Estado, ✓✓ y salvavidas', ds.h === 'Editar subtarea' && /Parte de.*Nivel 2/.test(ds.chip || '') && ds.stat === 'todo' && ds.ack && ds.help && !ds.hint && !ds.subs, JSON.stringify(ds));
   await c.screenshot({ path: out('subtareas-dialogo-sub.png') });
-  await c.click('#e_sdone'); await c.click('.pop .btn.blue'); await c.waitForTimeout(1200);
-  ok('"Hecha" en la subtarea completa otra vez la principal', (await ev(c, 'Pulir luces')).done && (await ev(c, 'Nivel 2')).done);
+  await c.selectOption('#e_tstat', 'done'); await c.click('.pop .btn.blue'); await c.waitForTimeout(1200);
+  ok('Estado "Hecho" en la subtarea completa otra vez la principal', (await ev(c, 'Pulir luces')).done && (await ev(c, 'Nivel 2')).done);
 
   /* "Dentro de": una tarea suelta pasa a ser subtarea */
   await c.click('#btnTask'); await c.waitForSelector('#e_title'); await c.waitForTimeout(400); await c.fill('#e_title', 'Música del nivel'); await c.click('.pop .btn.blue'); await c.waitForTimeout(1200);
@@ -183,6 +183,28 @@ const SUBS = ['Bocetos', 'Modelado', 'Texturas'];
   const left = await E(c, () => S.events.filter(x => ['Nivel 2', 'Bocetos', 'Modelado', 'Texturas', 'Pulir luces', 'Música del nivel'].includes(x.title)).length);
   const dbl = ((await adminGet(`desks/${D}/events`)).documents || []).length;
   ok('borrar la principal avisa y borra también sus subtareas', /sus 5 subtareas/.test(dt) && left === 0 && dbl === 0, JSON.stringify({ dt, left, dbl }));
+
+  /* un calendario sin tablero de tareas usa la misma ficha */
+  await E(c, () => newNote()); await c.waitForTimeout(900);
+  await E(c, () => closeOverlay());
+  await c.click('.tpl:has(b:text-is("Calendario"))'); await c.waitForTimeout(1200);
+  const btn = await E(c, () => document.querySelector('#btnEvent').textContent.trim());
+  await c.click('#btnEvent'); await c.waitForSelector('#e_title'); await c.waitForTimeout(400);
+  const nf = await E(c, () => ({ h: document.querySelector('.pop h2').textContent, opts: [...document.querySelectorAll('#e_tstat option')].map(o => o.textContent), start: document.querySelector('#e_start').value, hint: !!document.querySelector('.tk-whohint'), subs: !!document.querySelector('.tk-subs') }));
+  ok('el calendario dice "Nueva tarea" y la ficha trae Estado y Subtareas', btn === 'Nueva tarea' && nf.h === 'Nueva tarea' && nf.opts.join('|') === 'Por hacer|En curso|En revisión|Hecho' && !!nf.start && nf.subs, JSON.stringify({ btn, nf }));
+  ok('sin encargado, la ficha explica lo de ✓✓ y el salvavidas', nf.hint);
+  await c.screenshot({ path: out('ficha-nueva.png') });
+  await c.fill('#e_title', 'Junta de arte'); await E(c, () => { const s = document.querySelector('#e_who'); s.value = S.me.id; s.dispatchEvent(new Event('change')); });
+  await c.selectOption('#e_tstat', 'review'); await c.click('.pop .btn.blue'); await c.waitForTimeout(1200);
+  const ja = await ev(c, 'Junta de arte');
+  ok('se guarda con su ID y su estado', ja && ja.tstat === 'review' && !ja.done && ja.num > 0, JSON.stringify(ja));
+  await c.click('.cal-weeks .ev:has-text("Junta de arte")'); await c.waitForSelector('#e_title'); await c.waitForTimeout(400);
+  const of = await E(c, () => ({ h: document.querySelector('.pop h2').textContent, id: document.querySelector('.pop .ev-id')?.textContent, stat: document.querySelector('#e_tstat')?.value, ack: !!document.querySelector('.pop .ackline'), help: !!document.querySelector('.pop .stk-btn'), hint: !!document.querySelector('.tk-whohint') }));
+  ok('con encargado la ficha muestra ✓✓ y el salvavidas', of.h === 'Editar tarea' && /^TAREA-\d{3}$/.test(of.id || '') && of.stat === 'review' && of.ack && of.help && !of.hint, JSON.stringify(of));
+  await c.screenshot({ path: out('ficha-unica.png') });
+  await E(c, () => closeOverlay());
+  const pj = await E(c, () => { const it = myTasks(S.me.id).find(x => x.title === 'Junta de arte'); return it && taskMeta(it); });
+  ok('Mis pendientes dice en qué estado va', /En revisión/.test(pj || ''), pj);
 
   /* celular: el cronograma con subtareas */
   const m = await open(b, null, null, `${URL0}&d=${D}`, { viewport: { width: 390, height: 844 } });
