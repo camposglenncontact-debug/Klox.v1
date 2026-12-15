@@ -2069,6 +2069,16 @@ body.tone-oscuro .tl{--tl-side:rgba(var(--glass-rgb),.32)}
 .tk-whohint .ic{display:grid;place-items:center;flex:none;opacity:.75}
 .tk-whohint .ic svg{width:14px;height:14px}
 .tk-whohint span:last-child{margin-left:2px}
+.tk-sst{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;border:0;border-radius:999px;background:none;color:var(--fg-faint);padding:0 4px;cursor:pointer;font:500 11.5px var(--font-body);white-space:nowrap}
+.tk-sst svg{width:14px;height:14px;flex:none}
+.tk-sst.mid{color:var(--accent)}
+.tk-sst.full{padding:0 9px 0 7px;background:color-mix(in srgb,var(--fg) 6%,transparent);color:var(--fg-soft)}
+.tk-sst.full.mid{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tk-sst:hover:not(:disabled){background:color-mix(in srgb,var(--fg) 10%,transparent);color:var(--fg)}
+.tk-sst:disabled{cursor:default}
+.tk-sst:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.menu button.on{font-weight:650;color:var(--accent)}
+.tk-table tr.sub .tk-st{gap:8px}
 
 /* web propia: desk name, role and Compartir in the top bar */
 .deskbar .db-l{display:flex;align-items:center;gap:8px;min-width:0}
@@ -3253,7 +3263,7 @@ let MENU=null;
 function closeMenu(){ if(!MENU) return; MENU.off(); MENU.m.remove(); MENU.sc.remove(); MENU=null; }
 function openMenu(anchor,items){
   closeMenu();
-  const m=h('div',{class:'menu glass',role:'menu'},items.filter(Boolean).map(it=>h('button',{type:'button',role:'menuitem',class:it.danger?'danger':null,onclick:()=>{ closeMenu(); it.run(anchor); }},it.icon?svgEl(it.icon):null,it.label)));
+  const m=h('div',{class:'menu glass',role:'menu'},items.filter(Boolean).map(it=>h('button',{type:'button',role:'menuitem',class:((it.danger?'danger':'')+(it.on?' on':''))||null,'aria-current':it.on?'true':null,onclick:()=>{ closeMenu(); it.run(anchor); }},it.icon?svgEl(it.icon):null,it.label)));
   const sc=h('div',{class:'menu-scrim',onclick:closeMenu});
   document.body.append(sc,m);
   const r=anchor.getBoundingClientRect(), mw=m.offsetWidth, mh=m.offsetHeight;
@@ -7340,11 +7350,8 @@ function openEvent(e,b,date,origin,opt={}){
     if(derived){ delete data.start; delete data.end; }
     if((ef?.parent||'')!==pv&&(psel||!e)){ data.parent=pv||null; if(pv) data.sorder=now0; }
     if(sdone){ if(sdv&&!ef?.doneAt) Object.assign(data,{doneAt:now0,doneBy:me0}); if(!sdv&&ef?.doneAt) Object.assign(data,{doneAt:null,doneBy:null}); }
-    else if(tsel){ const k=tsel.value, was=ef?tkColOf(ef,tcols):null, lastK=tcols[tcols.length-1].k, now=Date.now(), kn=e&&!pv?tkSubs(e.id):[], open=kn.filter(x=>!x.doneAt);
-      if(k!==was&&kn.length&&k!==lastK&&ef.doneAt&&!open.length) toast('Esta tarea se completa con sus subtareas. Para reabrirla, desmarca una de ellas.');
-      else if(k!==was){ data.tstat=k; data.torder=now; if(k===lastK&&!ef?.doneAt) Object.assign(data,{doneAt:now,doneBy:S.me?.id||null}); if(k!==lastK&&ef?.doneAt) Object.assign(data,{doneAt:null,doneBy:null});
-        if(k===lastK&&open.length){ open.forEach(x=>{ Object.assign(x,{doneAt:now,doneBy:me0}); S.db.collection('events').doc(x.id).update({doneAt:now,doneBy:me0,updatedAt:now}).catch(handleWriteError); });
-          toast(`También marqué ${open.length===1?'su subtarea':'sus '+open.length+' subtareas'} como hechas.`); } } }
+    else if(tsel){ const k=tsel.value, was=ef?tkColOf(ef,tcols):null, lastK=tcols[tcols.length-1].k, now=Date.now();
+      if(k!==was){ if(e&&!pv&&tkHasSubs(ef)) tkCascade(ef,k,tcols); data.tstat=k; data.torder=now; if(k===lastK&&!ef?.doneAt) Object.assign(data,{doneAt:now,doneBy:S.me?.id||null}); if(k!==lastK&&ef?.doneAt) Object.assign(data,{doneAt:null,doneBy:null}); } }
     try{ if(e){ await S.db.collection('events').doc(e.id).update(data); const was=tkParentOf(e); tkTouch(pv); tkTouch(was?.id); if(was&&was.id!==pv) tkSyncMain(was,{kids:tkSubs(was.id).filter(x=>x.id!==e.id)}); }
       else { const ref=S.db.collection('events').doc(), num=evMaxNum()+1, full={...data,num,blockId:b.id,createdBy:me0,createdAt:Date.now()};
         await ref.set(full); if(queue.length&&!pv) await tkAddSubs(ref.id,b,queue.slice(),{id:ref.id,...full},num); }
@@ -7466,10 +7473,7 @@ async function tkMove(e,k,order,cols){
   const last=cols[cols.length-1].k, now=Date.now();
   if(tkColOf(e,cols)===k&&order===tkOrd(e)) return;
   tkTouch(e.id);
-  if(tkHasSubs(e)){ const kids=tkSubs(e.id), open=kids.filter(x=>!x.doneAt);
-    if(k!==last&&e.doneAt&&!open.length){ toast('Esta tarea se completa con sus subtareas. Para reabrirla, desmarca una de ellas.'); render(); return; }
-    if(k===last&&open.length){ const now=Date.now(); open.forEach(x=>{ Object.assign(x,{doneAt:now,doneBy:S.me?.id||null}); S.db.collection('events').doc(x.id).update({doneAt:now,doneBy:S.me?.id||null,updatedAt:now}).catch(handleWriteError); });
-      toast(`También marqué ${open.length===1?'su subtarea':'sus '+open.length+' subtareas'} como hechas.`); } }
+  if(tkHasSubs(e)&&tkColOf(e,cols)!==k) tkCascade(e,k,cols);
   const patch={tstat:k,torder:order,updatedAt:now};
   if(k===last&&!e.doneAt) Object.assign(patch,{doneAt:now,doneBy:S.me?.id||null},e.stuck&&!e.stuck.resolvedAt?{stuck:{...e.stuck,resolvedAt:now}}:{});
   if(k!==last&&e.doneAt) Object.assign(patch,{doneAt:null,doneBy:null});
@@ -7539,6 +7543,37 @@ const tkHasSubs=e=>!!e&&!e.parent&&S.events.some(x=>x.parent===e.id);
 const tkIsSub=e=>!!tkParentOf(e);
 const ICON_CARET_R='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
 const ICON_SUBS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11M8 12h12M8 19h12M4 5v14"/></svg>';
+const tkColsFor=bid=>{ const tb=tkBoardsFor(bid)[0]; return tb?tkCols(tb):TK_COLS; };
+/* a main task stands where its least advanced pending subtask is */
+function tkSlowest(kids,cs){ const idx=kids.filter(x=>!x.doneAt).map(x=>Math.max(0,cs.findIndex(c=>c.k===tkColOf(x,cs)))); return cs[idx.length?Math.min(...idx):cs.length-1].k; }
+/* moving a main task moves its subtasks: the pending ones go to the same column; out of the last one, all of them come back */
+function tkCascade(m,k,cols){
+  const kids=tkSubs(m.id); if(!kids.length) return;
+  const last=cols[cols.length-1].k, now=Date.now(), me=S.me?.id||null, allDone=!kids.some(x=>!x.doneAt);
+  const move=k===last?kids.filter(x=>!x.doneAt):allDone?kids:kids.filter(x=>!x.doneAt&&tkColOf(x,cols)!==k);
+  if(!move.length) return;
+  move.forEach(x=>{ const p=k===last?{tstat:k,doneAt:now,doneBy:me}:{tstat:k,torder:now,doneAt:null,doneBy:null}; Object.assign(x,p); S.db.collection('events').doc(x.id).update({...p,updatedAt:now}).catch(handleWriteError); });
+  const n=move.length, who=n===1?'su subtarea':'sus '+n+' subtareas';
+  toast(k===last?`También marqué ${who} como ${n===1?'hecha':'hechas'}.`:`También pasé ${who} a “${(cols.find(c=>c.k===k)||cols[0]).name}”.`);
+  tkTouch(m.id);
+}
+async function tkSetSubStat(s,k,cols){
+  if(S.canWrite===false||!S.db) return;
+  const x=S.events.find(o=>o.id===s.id)||s, last=cols[cols.length-1].k, now=Date.now(), me=S.me?.id||null;
+  if(tkColOf(x,cols)===k) return;
+  const patch={tstat:k,torder:now,updatedAt:now,...(k===last?{doneAt:now,doneBy:me,...(x.stuck&&!x.stuck.resolvedAt?{stuck:{...x.stuck,resolvedAt:now}}:{})}:{doneAt:null,doneBy:null})};
+  Object.assign(x,patch); tkTouch(x.parent); tkSyncMain(tkParentOf(x),{say:true}); render();
+  try{ await S.db.collection('events').doc(x.id).update(patch); }catch(e){ handleWriteError(e); }
+}
+function tkSubStatMenu(s,anchor,after){
+  const cols=tkColsFor(s.blockId), cur=tkColOf(S.events.find(o=>o.id===s.id)||s,cols);
+  openMenu(anchor,cols.map((c,i)=>({label:c.name,icon:tkGlyph(i,cols.length),on:c.k===cur,run:()=>{ tkSetSubStat(s,c.k,cols); after?.(); }})));
+}
+function tkSubStat(s,ro,o={}){
+  const cols=tkColsFor(s.blockId), k=tkColOf(s,cols), i=Math.max(0,cols.findIndex(c=>c.k===k)), nm=cols[i].name;
+  return h('button',{type:'button',class:'tk-sst'+(o.full?' full':'')+(i>0&&i<cols.length-1?' mid':''),'data-nodrag':'',disabled:ro,title:ro?'Estado: '+nm:`Estado: ${nm} · toca para cambiarlo`,'aria-label':`Estado de ${s.title||'la subtarea'}: ${nm}`,'aria-haspopup':'menu',
+    onpointerdown:x=>x.stopPropagation(),onkeydown:x=>x.stopPropagation(),onclick:x=>{ x.stopPropagation(); tkSubStatMenu(s,x.currentTarget,o.after); }},svgEl(tkGlyph(i,cols.length)),o.full?h('span',{text:nm}):null);
+}
 function tkDerive(m,kids){
   kids=kids||tkSubs(m.id); if(!kids.length) return null;
   const dated=kids.filter(s=>s.start), k=kids.filter(s=>s.doneAt).length;
@@ -7548,13 +7583,14 @@ const TK_SYNC=new Map(), tkTouch=id=>{ if(id) TK_SYNC.delete(id); };
 /* writes what a main task takes from its subtasks (done, dates) when it differs; anyone who can edit does it */
 function tkSyncMain(m,o={}){
   if(!m||m.parent||S.baseWrite===false||!S.db) return;
-  const d=tkDerive(m,o.kids); if(!d) return;
-  const patch={};
+  const kids=o.kids||tkSubs(m.id), d=tkDerive(m,kids); if(!d) return;
+  const patch={}, cs=tkColsFor(m.blockId);
   if(d.done&&!m.doneAt) Object.assign(patch,{doneAt:Date.now(),doneBy:S.me?.id||null});
-  if(!d.done&&m.doneAt){ Object.assign(patch,{doneAt:null,doneBy:null}); const tb=tkBoardsFor(m.blockId)[0], cs=tb?tkCols(tb):null; if(cs&&cs.length>2&&d.k>0) patch.tstat=cs[1].k; }
+  if(!d.done&&m.doneAt) Object.assign(patch,{doneAt:null,doneBy:null});
+  if(!d.done){ const k=tkSlowest(kids,cs); if(m.tstat!==k) patch.tstat=k; }
   if(d.start&&(m.start!==d.start||evEnd(m)!==d.end)) Object.assign(patch,{start:d.start,end:d.end});
   if(!Object.keys(patch).length) return;
-  const key=[d.done,d.start,d.end].join('|'), was=TK_SYNC.get(m.id);
+  const key=[d.done,d.start,d.end,patch.tstat||''].join('|'), was=TK_SYNC.get(m.id);
   if(was&&was.key===key&&Date.now()-was.at<8000) return;
   TK_SYNC.set(m.id,{key,at:Date.now()});
   Object.assign(m,patch);
@@ -7607,6 +7643,7 @@ function tkSubRow(s,ro,o={}){
     h('button',{type:'button',class:'tk-sub-t','data-nodrag':'',title:'Abrir la subtarea',onkeydown:x=>x.stopPropagation(),onpointerdown:x=>x.stopPropagation(),
       onclick:x=>{ x.stopPropagation(); const cal=findBlock(s.blockId), cur=S.events.find(v=>v.id===s.id)||s; if(o.dialog) closeOverlay(); if(cal) openEvent(cur,cal,null,o.dialog?null:x.currentTarget,{task:true}); }},
       s.num&&!o.compact?h('span',{class:'c-id',text:taskId(s.num)}):null,h('span',{class:'t',text:s.title||'Sin título'})),
+    s.doneAt?null:tkSubStat(s,ro,{full:!o.compact,after:o.after}),
     s.start?h('span',{class:'tk-sub-d'+(late?' late':''),text:shortDate(pd(evEnd(s)))}):null,
     who?h('img',{class:'av',src:who.avatar,alt:who.name,title:who.name}):null);
 }
@@ -7707,7 +7744,9 @@ function tkList(board,b,cal,cols,evs){
         h('td',{},h('span',{class:'c-id',text:e.num?taskId(e.num):'TAREA'})),
         h('td',{class:'tdesc'},h('span',{class:'tk-subl','aria-hidden':'true'}),e.title||'Sin título',stuckMark('e',e,true),frBadge('e',e.id)),
         h('td',{},h('span',{class:'tk-st'},h('button',{type:'button',class:'tk-chk sm',role:'checkbox','aria-checked':String(!!e.doneAt),disabled:ro,'aria-label':(e.doneAt?'Volver a pendiente: ':'Marcar como hecha: ')+(e.title||''),
-          onclick:x=>{ x.stopPropagation(); tkToggleSub(e); },onkeydown:x=>x.stopPropagation()},svgEl(ICON_TICK)),e.doneAt?'Hecha':'Pendiente')),
+          onclick:x=>{ x.stopPropagation(); tkToggleSub(e); },onkeydown:x=>x.stopPropagation()},svgEl(ICON_TICK)),
+          ro?(cols.find(c=>c.k===tkColOf(e,cols))||cols[0]).name:(()=>{ const sl=h('select',{class:'tk-stsel','aria-label':`Estado de ${e.num?taskId(e.num):'la subtarea'}`,onclick:x=>x.stopPropagation(),onkeydown:x=>x.stopPropagation(),
+            onchange:x=>tkSetSubStat(e,x.target.value,cols)},cols.map(c=>h('option',{value:c.k,text:c.name}))); sl.value=tkColOf(e,cols); return sl; })())),
         h('td',{class:'tk-date'+(tkLate(e,t0)?' late':''),style:'white-space:nowrap',text:tkWhen(e,t0)}),
         h('td',{},h('span',{class:'who-cell'},who?h('img',{class:'av',src:who.avatar,alt:''}):h('span',{class:'av none'}),who?who.name:'—',who?ackMark('e',e):null)),
         h('td',{},k!=null?h('span',{class:'prio-cell'},h('span',{class:'pdot',style:`--c:${PCOL[k]}`}),PRIOS[k].name):h('span',{class:'muted',text:'—'})),
@@ -7806,7 +7845,7 @@ function tkGPanel(P_){
     const e=n.e, k=e.priority!=null&&PRIOS[e.priority]?e.priority:null, ls=rels.filter(l=>l.a===e.id||l.b===e.id), linking=G.linkFrom===n.id, who=e.who?person(e.who):null;
     P_.append(h('div',{style:'display:flex;align-items:center;gap:8px'},dot(e),h('span',{class:'c-id',text:code(e)}),k!=null?h('span',{class:'meta',text:PRIOS[k].full}):null),
       h('h3',{text:e.title||'Sin título'}),
-      h('p',{class:'hint',text:[tkIsSub(e)?(e.doneAt?'Hecha':'Pendiente'):colName(e),tkWhen(e),who?who.name:'Sin encargado'].join(' · ')}),
+      h('p',{class:'hint',text:[colName(e),tkWhen(e),who?who.name:'Sin encargado'].join(' · ')}),
       tkParentOf(e)?item(dot(tkParentOf(e)),`Parte de ${code(tkParentOf(e))} ${tkParentOf(e).title||''}`,()=>pick(tkParentOf(e).id)):null,
       tkHasSubs(e)?h('div',{class:'gsec'},h('span',{class:'lbl',text:`Subtareas (${tkSubs(e.id).filter(x=>x.doneAt).length} de ${tkSubs(e.id).length})`}),
         h('div',{class:'glist'},tkSubs(e.id).map(x=>item(h('span',{class:'pdot',style:`--c:${x.doneAt?'var(--done)':ecol(x)}`}),`${code(x)} ${x.title||''}`,()=>pick(x.id))))):null,

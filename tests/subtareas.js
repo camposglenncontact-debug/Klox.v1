@@ -111,18 +111,39 @@ const SUBS = ['Bocetos', 'Modelado', 'Texturas'];
   /* desmarcar una la reabre */
   await c.click('.tk-card .tk-sub:has-text("Modelado") .tk-chk'); await c.waitForTimeout(1000);
   const m3 = await ev(c, 'Nivel 2'), col3 = await E(c, () => document.querySelector('.tk-card')?.closest('.col')?.dataset.col);
-  ok('desmarcar una subtarea reabre la principal (pasa a En curso)', !m3.done && col3 === 'doing', JSON.stringify({ m3, col3 }));
+  ok('desmarcar una subtarea reabre la principal (va con la más atrasada)', !m3.done && col3 === 'todo', JSON.stringify({ m3, col3 }));
   await c.screenshot({ path: out('subtareas-tablero.png') });
 
   /* pasar la principal a Hecho marca todas sus subtareas */
   await dragTo(c, '.tk-card:has-text("Nivel 2") .c-title', '.tk-col[data-col="done"]');
   const all = await Promise.all(['Nivel 2', ...SUBS].map(t => ev(c, t)));
   ok('pasar la principal a "Hecho" marca todas sus subtareas', all.every(x => x.done), JSON.stringify(all.map(x => x.done)));
-  /* sacarla de Hecho con todas hechas no se puede */
+  /* sacarla de Hecho regresa sus subtareas con ella */
   await c.waitForTimeout(3200);
   await dragTo(c, '.tk-card:has-text("Nivel 2") .c-title', '.tk-col[data-col="todo"]');
-  const t2 = await toastText(c), m4 = await ev(c, 'Nivel 2');
-  ok('no se reabre arrastrando: pide desmarcar una subtarea', m4.done && /desmarca una de ellas/.test(t2), t2);
+  const t2 = await toastText(c), b2 = await Promise.all(['Nivel 2', ...SUBS].map(t => ev(c, t)));
+  ok('sacar la principal de "Hecho" regresa sus subtareas', b2.every(x => !x.done) && b2.slice(1).every(x => x.tstat === 'todo') && /sus 3 subtareas a “Por hacer”/.test(t2), JSON.stringify({ t2, b2: b2.map(x => [x.done, x.tstat]) }));
+  /* mover la principal mueve sus subtareas pendientes */
+  await c.waitForTimeout(3200);
+  await dragTo(c, '.tk-card:has-text("Nivel 2") .c-title', '.tk-col[data-col="review"]');
+  const b3 = await Promise.all(['Nivel 2', ...SUBS].map(t => ev(c, t)));
+  ok('mover la principal a "En revisión" mueve sus subtareas', b3.every(x => x.tstat === 'review' && !x.done), JSON.stringify(b3.map(x => x.tstat)));
+  /* cada subtarea cambia de estado desde la tarjeta */
+  const chips = await E(c, () => [...document.querySelectorAll('.tk-card .tk-sub .tk-sst')].map(x => x.getAttribute('aria-label')));
+  ok('cada subtarea de la tarjeta tiene su iconito de estado', chips.length === 3 && chips.every(x => /En revisión/.test(x)), JSON.stringify(chips));
+  await c.click('.tk-card .tk-sub:has-text("Bocetos") .tk-sst'); await c.waitForSelector('.menu button');
+  const mi = await E(c, () => [...document.querySelectorAll('.menu button')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')));
+  await c.click('.menu button:has-text("Hecho")'); await c.waitForTimeout(700);
+  await c.click('.tk-card .tk-sub:has-text("Modelado") .tk-sst'); await c.waitForSelector('.menu button');
+  await c.click('.menu button:has-text("En curso")'); await c.waitForTimeout(1200);
+  const b4 = await Promise.all(['Nivel 2', 'Bocetos', 'Modelado'].map(t => ev(c, t))), col4 = await E(c, () => document.querySelector('.tk-card')?.closest('.col')?.dataset.col);
+  ok('la subtarea cambia de estado desde su iconito y la principal va con la más atrasada', mi.join('|') === 'Por hacer|En curso|En revisión*|Hecho' && b4[1].done && b4[2].tstat === 'doing' && b4[0].tstat === 'doing' && col4 === 'doing', JSON.stringify({ mi, b4: b4.map(x => [x.done, x.tstat]), col4 }));
+  await c.screenshot({ path: out('subtareas-estados.png') });
+  /* todas a Hecho otra vez para lo que sigue */
+  await c.waitForTimeout(2500);
+  await dragTo(c, '.tk-card:has-text("Nivel 2") .c-title', '.tk-col[data-col="done"]');
+  const b5 = await Promise.all(['Nivel 2', ...SUBS].map(t => ev(c, t)));
+  ok('pasarla a Hecho otra vez marca las que faltaban', b5.every(x => x.done), JSON.stringify(b5.map(x => x.done)));
 
   /* diálogo de la principal: fechas de sus subtareas y agregar otra */
   await c.click('.tk-card:has-text("Nivel 2") .c-title'); await c.waitForSelector('#e_title'); await c.waitForTimeout(400);
@@ -133,7 +154,7 @@ const SUBS = ['Bocetos', 'Modelado', 'Texturas'];
   const m5 = await ev(c, 'Nivel 2'), pl = await ev(c, 'Pulir luces');
   ok('una subtarea nueva reabre la principal', pl && pl.parent === m5.id && !m5.done, JSON.stringify({ m5, pl }));
   const st5 = await E(c, () => document.querySelector('#e_tstat')?.value);
-  ok('el Estado del diálogo se actualiza (ya no dice Hecho)', st5 === 'doing', st5);
+  ok('el Estado del diálogo se actualiza (ya no dice Hecho)', st5 === 'todo', st5);
   await c.screenshot({ path: out('subtareas-dialogo.png') });
   await E(c, () => closeOverlay()); await c.waitForTimeout(400);
 
@@ -159,8 +180,8 @@ const SUBS = ['Bocetos', 'Modelado', 'Texturas'];
 
   /* Lista y Red */
   await E(c, () => tkSetView('list')); await c.waitForTimeout(700);
-  const li = await E(c, () => ({ subs: [...document.querySelectorAll('.tk-table tr.sub')].map(r => r.querySelector('.tdesc').textContent), cnt: document.querySelector('.tk-table tbody tr:not(.sub) .ev-n')?.textContent }));
-  ok('la Lista pone las subtareas debajo de la principal', li.subs.length === 5 && /4\/5/.test(li.cnt || ''), JSON.stringify(li));
+  const li = await E(c, () => ({ subs: [...document.querySelectorAll('.tk-table tr.sub')].map(r => r.querySelector('.tdesc').textContent), cnt: document.querySelector('.tk-table tbody tr:not(.sub) .ev-n')?.textContent, sel: [...document.querySelectorAll('.tk-table tr.sub select.tk-stsel')].map(x => x.value) }));
+  ok('la Lista pone las subtareas debajo de la principal, con su estado', li.subs.length === 5 && /4\/5/.test(li.cnt || '') && li.sel.join('|') === 'done|done|done|done|todo', JSON.stringify(li));
   await c.click('.tk-table tr.sub:has-text("Música del nivel") .tk-chk'); await c.waitForTimeout(900);
   ok('en la Lista también se marcan', (await ev(c, 'Música del nivel')).done && (await ev(c, 'Nivel 2')).done);
   await c.screenshot({ path: out('subtareas-lista.png') });
