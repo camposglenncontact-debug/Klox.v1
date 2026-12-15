@@ -2079,12 +2079,14 @@ body.tone-oscuro .tl{--tl-side:rgba(var(--glass-rgb),.32)}
 .tk-sst:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .menu button.on{font-weight:650;color:var(--accent)}
 .tk-table tr.sub .tk-st{gap:8px}
-.tk-sub.stuck{background:var(--stk-bg);box-shadow:inset 3px 0 0 var(--stk-dot)}
+.tk-sub.stuck{background:var(--stk-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--stk-dot) 45%,transparent)}
 .tk-sub.stuck:hover{background:color-mix(in srgb,var(--stk-dot) 16%,transparent)}
 .tk-sub .stkm{margin:0 0 0 2px;flex:none}
 .tk-sub .stkm svg{width:14px;height:14px}
 .tk-sub-t .stkm.lab{font-size:10.5px}
 .tl-open .stkm{margin:0}
+.tk-sub.stuck{margin:0 -4px;padding-left:8px;padding-right:8px}
+.tk-sub.sm.stuck{margin:0 -5px;padding-left:7px;padding-right:7px}
 
 /* web propia: desk name, role and Compartir in the top bar */
 .deskbar .db-l{display:flex;align-items:center;gap:8px;min-width:0}
