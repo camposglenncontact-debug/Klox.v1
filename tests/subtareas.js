@@ -139,6 +139,11 @@ const SUBS = ['Bocetos', 'Modelado', 'Texturas'];
   const b4 = await Promise.all(['Nivel 2', 'Bocetos', 'Modelado'].map(t => ev(c, t))), col4 = await E(c, () => document.querySelector('.tk-card')?.closest('.col')?.dataset.col);
   ok('la subtarea cambia de estado desde su iconito y la principal va con la más atrasada', mi.join('|') === 'Por hacer|En curso|En revisión*|Hecho' && b4[1].done && b4[2].tstat === 'doing' && b4[0].tstat === 'doing' && col4 === 'doing', JSON.stringify({ mi, b4: b4.map(x => [x.done, x.tstat]), col4 }));
   await c.screenshot({ path: out('subtareas-estados.png') });
+  /* una subtarea pide ayuda: se resalta en la tarjeta */
+  await E(c, () => { const x = S.events.find(e => e.title === 'Texturas'); return setStuck('e', x, { by: S.me.id, at: Date.now(), why: 'No encuentro las texturas del nivel', ask: 'all' }); }); await c.waitForTimeout(900);
+  const sk = await E(c, () => ({ row: [...document.querySelectorAll('.tk-card .tk-sub.stuck .t')].map(x => x.textContent), top: document.querySelector('.tk-card .c-top .stkm')?.textContent, tip: document.querySelector('.tk-card .c-top .stkm')?.title }));
+  ok('si una subtarea pide ayuda se resalta en la tarjeta y la principal avisa', sk.row.join('|') === 'Texturas' && sk.top === 'Una subtarea pide ayuda' && /texturas del nivel/.test(sk.tip || ''), JSON.stringify(sk));
+  await c.screenshot({ path: out('subtareas-ayuda.png') });
   /* todas a Hecho otra vez para lo que sigue */
   await c.waitForTimeout(2500);
   await dragTo(c, '.tk-card:has-text("Nivel 2") .c-title', '.tk-col[data-col="done"]');

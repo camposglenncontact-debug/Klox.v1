@@ -2079,6 +2079,12 @@ body.tone-oscuro .tl{--tl-side:rgba(var(--glass-rgb),.32)}
 .tk-sst:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .menu button.on{font-weight:650;color:var(--accent)}
 .tk-table tr.sub .tk-st{gap:8px}
+.tk-sub.stuck{background:var(--stk-bg);box-shadow:inset 3px 0 0 var(--stk-dot)}
+.tk-sub.stuck:hover{background:color-mix(in srgb,var(--stk-dot) 16%,transparent)}
+.tk-sub .stkm{margin:0 0 0 2px;flex:none}
+.tk-sub .stkm svg{width:14px;height:14px}
+.tk-sub-t .stkm.lab{font-size:10.5px}
+.tl-open .stkm{margin:0}
 
 /* web propia: desk name, role and Compartir in the top bar */
 .deskbar .db-l{display:flex;align-items:center;gap:8px;min-width:0}
@@ -7456,7 +7462,7 @@ function tkCard(e,cal,cols,t0){
   const when=e.start?(late?'Venció '+shortDate(pd(evEnd(e))):shortDate(pd(evEnd(e)))):'Sin fecha';
   const el=h('article',{class:'card tk-card'+(e.doneAt?' done':''),tabindex:'0','data-id':e.id,style:`--ec:${ecol(e)}`,
       'aria-label':`${code}: ${e.title||'Sin título'}${who?'. Encargado: '+who.name:''}. ${e.start?rangeText(e):'Sin fecha'}`},
-    h('div',{class:'c-top'},h('span',{class:'c-id',text:code}),stuckMark('e',e,true),e.priority!=null&&PRIOS[e.priority]?ppill(e.priority):null),
+    h('div',{class:'c-top'},h('span',{class:'c-id',text:code}),stuckMark('e',e,true)||tkSubsStuck(e),e.priority!=null&&PRIOS[e.priority]?ppill(e.priority):null),
     h('div',{class:'c-title',text:e.title||'Sin título'}),
     tkSubBox(e),
     h('div',{class:'c-foot'},
@@ -7635,16 +7641,16 @@ async function tkShiftMain(m,delta){
 }
 /* one subtask: check, ID and title (opens it), date and person */
 function tkSubRow(s,ro,o={}){
-  const who=s.who?person(s.who):null, late=tkLate(s);
-  return h('div',{class:'tk-sub'+(s.doneAt?' done':'')+(o.compact?' sm':''),'data-id':s.id},
+  const who=s.who?person(s.who):null, late=tkLate(s), stk=!s.doneAt&&isStuck('e',s);
+  return h('div',{class:'tk-sub'+(s.doneAt?' done':'')+(o.compact?' sm':'')+(stk?' stuck':''),'data-id':s.id},
     h('button',{type:'button',class:'tk-chk',role:'checkbox','aria-checked':String(!!s.doneAt),disabled:ro,'data-nodrag':'',onkeydown:x=>x.stopPropagation(),
       'aria-label':(s.doneAt?'Volver a pendiente: ':'Marcar como hecha: ')+(s.title||'Sin título'),title:s.doneAt?'Volver a pendiente':'Marcar como hecha',
       onpointerdown:x=>x.stopPropagation(),onclick:x=>{ x.stopPropagation(); tkToggleSub(s); o.after?.(); }},svgEl(ICON_TICK)),
     h('button',{type:'button',class:'tk-sub-t','data-nodrag':'',title:'Abrir la subtarea',onkeydown:x=>x.stopPropagation(),onpointerdown:x=>x.stopPropagation(),
       onclick:x=>{ x.stopPropagation(); const cal=findBlock(s.blockId), cur=S.events.find(v=>v.id===s.id)||s; if(o.dialog) closeOverlay(); if(cal) openEvent(cur,cal,null,o.dialog?null:x.currentTarget,{task:true}); }},
-      s.num&&!o.compact?h('span',{class:'c-id',text:taskId(s.num)}):null,h('span',{class:'t',text:s.title||'Sin título'})),
+      s.num&&!o.compact?h('span',{class:'c-id',text:taskId(s.num)}):null,h('span',{class:'t',text:s.title||'Sin título'}),stk?stuckMark('e',s,!o.compact):null),
     s.doneAt?null:tkSubStat(s,ro,{full:!o.compact,after:o.after}),
-    s.start?h('span',{class:'tk-sub-d'+(late?' late':''),text:shortDate(pd(evEnd(s)))}):null,
+    s.start?h('span',{class:'tk-sub-d'+(late?' late':''),title:shortDate(pd(evEnd(s))),text:o.compact?pd(evEnd(s)).toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.',''):shortDate(pd(evEnd(s)))}):null,
     who?h('img',{class:'av',src:who.avatar,alt:who.name,title:who.name}):null);
 }
 /* the Subtareas part of the task dialog; for a task not saved yet the titles wait in queue */
@@ -7671,13 +7677,19 @@ function tkSubSection(e,b,ro,queue,onFill){
 /* inside a card of the tasks board */
 function tkSubBox(e){
   const kids=tkSubs(e.id); if(!kids.length) return null;
-  const k=kids.filter(s=>s.doneAt).length, ro=S.canWrite===false, max=4;
+  const k=kids.filter(s=>s.doneAt).length, ro=S.canWrite===false, max=4, shown=kids.filter((s,i)=>i<max||(!s.doneAt&&isStuck('e',s)));
   return h('div',{class:'tk-cs'},h('div',{class:'tk-cs-h'},svgEl(ICON_SUBS),h('span',{class:'tk-prog'},h('i',{style:`width:${Math.round(k/kids.length*100)}%`})),h('span',{class:'n',text:`${k}/${kids.length}`})),
-    ...kids.slice(0,max).map(s=>tkSubRow(s,ro,{compact:true})),
-    kids.length>max?h('span',{class:'tk-cs-more',text:`+${kids.length-max} más`}):null);
+    ...shown.map(s=>tkSubRow(s,ro,{compact:true})),
+    kids.length>shown.length?h('span',{class:'tk-cs-more',text:`+${kids.length-shown.length} más`}):null);
 }
 /* the column name while it is in the middle (En curso, En revisión…), for Mis pendientes */
 function tkStatName(e){ if(!e||e.doneAt) return null; const tb=tkBoardsFor(e.blockId)[0], cs=tb?tkCols(tb):TK_COLS, i=cs.findIndex(c=>c.k===tkColOf(e,cs)); return i>0&&i<cs.length-1?cs[i].name:null; }
+/* on a main task's card: some of its subtasks ask for help */
+function tkSubsStuck(e){
+  const st=tkSubs(e.id).filter(s=>!s.doneAt&&isStuck('e',s)); if(!st.length) return null;
+  const helped=st.every(s=>helpersOf(s).length>0), tip=st.map(s=>stuckTip('e',s)).join(' · ');
+  return h('span',{class:'stkm lab'+(helped?' helped':''),title:tip,'aria-label':tip},svgEl(ICON_HELP),h('span',{text:helped?(st.length===1?'Subtarea con ayuda':'Subtareas con ayuda'):(st.length===1?'Una subtarea pide ayuda':st.length+' subtareas piden ayuda')}));
+}
 const tkSubCount=e=>{ if(e.parent) return null; const d=tkDerive(e); return d?h('span',{class:'ev-n',text:` ${d.k}/${d.n}`}):null; };
 /* cronograma: each main task with its subtasks under it (they fold) */
 function tlBuildRows(rows,b,from,days,dw,LW){
@@ -7706,7 +7718,7 @@ function tlRow(e,b,from,days,dw,LW,o){
       :h('button',{type:'button',class:'tk-chk sm',role:'checkbox','aria-checked':String(!!e.doneAt),disabled:ro,'aria-label':(e.doneAt?'Volver a pendiente: ':'Marcar como hecha: ')+(e.title||'Sin título'),onclick:()=>tkToggleSub(e)},svgEl(ICON_TICK)),
     h('button',{type:'button',class:'tl-open',title:e.start?rangeText(e):'Sin fecha',onclick:open},
       ks?h('span',{class:'pdot',style:`--c:${ecol(e)}`}):null,showId?h('span',{class:'c-id',text:taskId(e.num)}):null,h('span',{class:'t',text:e.title||'Sin título'}),
-      d?h('span',{class:'tl-kn',text:`${d.k}/${d.n}`}):null));
+      o.sub&&!e.doneAt?stuckMark('e',e):null,d?h('span',{class:'tl-kn',text:`${d.k}/${d.n}`}):null));
   const row=h('div',{class:'tl-row'+(o.sub?' sub':'')+(ks?' tk-main':'')+(e.start?'':' nd')},label);
   if(!e.start){ row.append(h('span',{class:'tl-nd',text:e.doneAt?'Hecha':o.sub?'Sin fecha':'Ponle fechas para verla en el cronograma'})); return row; }
   const a=dd(from,pd(e.start)), z=dd(from,pd(evEnd(e)));
