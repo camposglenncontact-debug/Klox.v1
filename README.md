@@ -77,7 +77,7 @@ node tests/legacy.js   # el tablero de antes pasa al escritorio del dueño
 node tests/tareas.js   # tablero de tareas, marcos del canvas, guía de estilo
 node tests/ojito.js    # notas ocultas: a los demás no les llega nada
 node tests/subtareas.js # tarea principal con subtareas: se completa sola
-node tests/equipo.js    # Equipo: todo el equipo arriba, quién entra a tu escritorio abajo; agregar y quitar
+node tests/equipo.js    # Equipo: todo el equipo con nombre y foto, agregar y quitar, mensajes a quien no abre tu escritorio
 node tests/sus-tareas.js # permiso "Ver y sus tareas" y tareas de otros escritorios en Mis pendientes
 KLOX_FILE=archivo.klox KLOX_OWNER=<id dueño del archivo> node tests/imp.js
 ```

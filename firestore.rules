@@ -48,6 +48,15 @@ service cloud.firestore {
       allow list: if isMember();
       allow write: if isTeamOwner();
     }
+    // messages between two people on the team: only the two read them, from whichever desk they are on
+    match /dms/{id} {
+      allow read: if isMember() && (resource.data.from == memberId() || resource.data.to == memberId());
+      allow create: if isMember() && request.resource.data.from == memberId() && request.resource.data.kind == 'dm'
+        && request.resource.data.keys().hasOnly(['kind', 'from', 'to', 'text', 'at'])
+        && request.resource.data.to is string && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+      allow update: if isMember() && resource.data.to == memberId() && onlyKeys(['readAt']);
+      allow delete: if isMember() && resource.data.from == memberId();
+    }
     // which desk is yours
     match /homes/{mid} {
       allow read: if isMember() && mid == memberId();

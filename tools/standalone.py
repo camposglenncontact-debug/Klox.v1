@@ -106,9 +106,9 @@ sub("const evMaxNum=()=>S.events.reduce((m,x)=>Math.max(m,x.num||0),0);",
 sub("    h('span',{class:'ot'},'de ',h('strong',{text:o.name}),mine?' (tú)':'',others.length?",
     "    h('span',{class:'ot'},'de ',h('strong',{text:o.name}),mine?' (tú)':'',siteHid(n.id)?' · solo tú la ves':others.length?")
 
-# Equipo: everyone on the team on top (name and photo), who comes into your desk below (email and permission)
+# Equipo: everyone on the team (name and photo); who comes into your desk is in Compartir
 sub("{label:'Hacer líder',icon:ICON_CROWN,run:()=>setLeader(m.id,true)}])},svgEl(ICON_DOTS)):null); })),\n      teamStuckEl(),",
-    "{label:'Hacer líder',icon:ICON_CROWN,run:()=>setLeader(m.id,true)},siteRemoveItem(m.id,e.currentTarget)])},svgEl(ICON_DOTS)):null); }),siteTeamExtra()),\n      siteTeamAdd(), siteDeskPeople(), teamStuckEl(),")
+    "{label:'Hacer líder',icon:ICON_CROWN,run:()=>setLeader(m.id,true)},siteRemoveItem(m.id,e.currentTarget)])},svgEl(ICON_DOTS)):null); }),siteTeamExtra()),\n      siteTeamAdd(), teamStuckEl(),")
 
 # "Ver y sus tareas": seen, done and asking for help on what is assigned to you, even on a desk you only see
 sub("async function setAck(kind,x,on){\n  if(S.baseWrite===false||!S.me?.id) return;",
@@ -148,6 +148,12 @@ sub("  const others=S.team.filter(m=>m.id!==me).sort((a,b)=>(a.joinedAt||0)-(b.j
 # the Equipo panel follows who comes into the desk, live
 sub("maybeSeed(); await refreshProfiles(); renderWhoFilter(); renderSoon(); },onErr);",
     "maybeSeed(); await refreshProfiles(); renderWhoFilter(); renderSoon(); if(TEAM?.isConnected) fillTeam(); },onErr);")
+
+# messages between team members reach them wherever they are: the inbox lists the whole team and loads their names
+sub("function convPeople(){\n  const me=myId(); const ids=S.team.map(m=>m.id).filter(id=>id&&id!==me);",
+    "function convPeople(){\n  const me=myId(); const ids=[...new Set([...S.team.map(m=>m.id),...siteDmIds()])].filter(id=>id&&id!==me);")
+sub("S.comments.forEach(c=>{c.author&&ids.add(c.author)}); if(S.me?.id) ids.add(S.me.id); return [...ids]; }",
+    "S.comments.forEach(c=>{c.author&&ids.add(c.author)}); if(S.me?.id) ids.add(S.me.id); siteDmIds().forEach(i=>ids.add(i)); S.msgs.forEach(m=>{ if(m.kind==='dm'){ m.from&&ids.add(m.from); m.to&&ids.add(m.to); } }); return [...ids]; }")
 
 assert '/_blob/' not in s
 head = ('<!doctype html><html lang="es"><head><meta charset="utf-8">'

@@ -512,11 +512,63 @@
     };
   }
   const listOf = docs => ({ docs, size: docs.length, empty: !docs.length });
+
+  /* ---------- messages between two people on the team live in dms/<id>: only the two read them, from any desk ---------- */
+  const DM = { ids: new Set(), members: null, ok: true };
+  const dmReady = () => !!ME && ME.member && !ME.anon;
+  async function memberIds(){
+    if (DM.members) return DM.members;
+    try { const s = await FB.getDocs(FB.collection(FS, 'members')); DM.members = new Set(s.docs.map(d => String(d.data().id || '')).filter(Boolean)); }
+    catch { DM.members = new Set(); }
+    return DM.members;
+  }
+  function dmDoc(id){
+    const r = ref('dms/' + id);
+    return { id, path: 'dms/' + id,
+      get: () => FB.getDoc(r).then(s => snapOf(s), e => { throw mapErr(e); }),
+      set: data => FB.setDoc(r, JSON.parse(JSON.stringify(data))).catch(e => { throw mapErr(e); }),
+      update: data => FB.setDoc(r, forMerge(data), { merge: true }).catch(e => { throw mapErr(e); }),
+      delete: () => FB.deleteDoc(r).catch(e => { throw mapErr(e); }),
+      onSnapshot: (next, fail) => FB.onSnapshot(r, s => next(snapOf(s)), e => fail && fail(mapErr(e))) };
+  }
+  function withDms(api, cref){
+    const deskDoc = api.doc;
+    api.doc = id => {
+      const did = id || FB.doc(cref).id;
+      if (DM.ids.has(did)) return dmDoc(did);
+      const d = deskDoc(did);
+      return { ...d, set: async data => {
+        if (!(data && data.kind === 'dm' && (await memberIds()).has(data.to))) return d.set(data);
+        DM.ids.add(did);
+        try { return await dmDoc(did).set(data); }
+        catch (e){   // the rules from this update are not pasted yet: it stays on the desk, as before
+          DM.ids.delete(did);
+          if (e.code === 'permission_denied' && mayWrite(d.path)){ DM.ok = false; return d.set(data); }
+          throw e.code === 'permission_denied' ? err('permission_denied', 'Para escribirle a quien no está en tu escritorio falta pegar las reglas nuevas en Firebase (Firestore → Reglas).') : e;
+        } } };
+    };
+    api.onSnapshot = (next, fail) => {
+      const parts = { desk: null, to: [], from: [] };
+      const emit = () => { if (parts.desk === null) return; const seen = new Set(), docs = [];
+        for (const d of [...parts.to, ...parts.from, ...parts.desk]) if (!seen.has(d.id)){ seen.add(d.id); docs.push(d); }
+        next(listOf(docs)); };
+      const dms = k => FB.onSnapshot(FB.query(FB.collection(FS, 'dms'), FB.where(k, '==', ME.id)),
+        s => { parts[k] = s.docs.map(d => { DM.ids.add(d.id); return snapOf(d); }); emit(); }, () => { DM.ok = false; parts[k] = []; emit(); });
+      const subs = [FB.onSnapshot(cref, s => { parts.desk = s.docs.map(d => snapOf(d)); emit(); }, e => { if (parts.desk === null){ parts.desk = []; emit(); } fail && fail(mapErr(e)); }),
+        dms('to'), dms('from')];
+      return () => subs.forEach(u => u());
+    };
+    return api;
+  }
   function colApi(path){
     const corner = userCorner(path);
     const fsPath = mapCol(path), cref = FB.collection(FS, fsPath);
     const col = String(path).split('/').filter(Boolean).join('/');
     if (!corner && HID.on && HIDEABLE.includes(col)) return ownerCol(col, cref);
+    if (!corner && col === 'messages' && dmReady()) return withDms(colApiPlain(path, fsPath, cref, corner), cref);
+    return colApiPlain(path, fsPath, cref, corner);
+  }
+  function colApiPlain(path, fsPath, cref, corner){
     const api = {
       id: cref.id, path,
       doc: id => { const did = id || FB.doc(cref).id; return docApi(corner ? mapDoc(`data/users/${corner}/${did}`) : `${fsPath}/${did}`); },
@@ -829,6 +881,7 @@
     /* the team: who has a desk of their own here; only the team's owner adds or removes people */
     teamOwner: () => !!(ME && ME.teamOwner),
     taskRole: () => !!D && D.role === 'task',
+    dmReady,
     /* [{desk:{id,name,ownerName,role}, col:'events'|'tickets', docs:[...]}] from the other desks */
     remoteTasks: () => [...REMOTE.sets.values()],
     onRemoteTasks: f => { REMOTE.subs.add(f); return () => REMOTE.subs.delete(f); },

@@ -2147,8 +2147,6 @@ svg.lk.hidm{color:var(--accent)}
 .st-team .st-chk select{width:auto;flex:1;min-width:0}
 .st-chk span{flex:none}
 .tpop .st-out .tm-t small{color:var(--fg-faint)}
-.tpop .st-desk .tm-t small{display:flex;align-items:center;gap:4px}
-.tpop .st-desk .tm-t small svg{width:13px;height:13px;flex:none}
 @media (max-width:720px){
   .st-team .sh-inv{flex-wrap:wrap}
   .st-team .sh-inv input{flex-basis:100%}
@@ -2432,7 +2430,7 @@ function tick(){ const d=new Date(); $('#deskClock').textContent=d.toLocaleTimeS
   $('#deskDate').textContent=d.toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,''); }
 
 /* ---------- people ---------- */
-function teamIds(){ const ids=new Set(S.team.map(t=>t.id)); if(S.meta.owner) ids.add(S.meta.owner); S.notes.forEach(n=>{n.createdBy&&ids.add(n.createdBy)}); S.blocks.forEach(b=>{b.textBy&&ids.add(b.textBy)}); S.events.forEach(e=>{e.who&&ids.add(e.who);e.createdBy&&ids.add(e.createdBy)}); S.allTickets.forEach(t=>{t.assignee&&ids.add(t.assignee);t.createdBy&&ids.add(t.createdBy)}); S.comments.forEach(c=>{c.author&&ids.add(c.author)}); if(S.me?.id) ids.add(S.me.id); return [...ids]; }
+function teamIds(){ const ids=new Set(S.team.map(t=>t.id)); if(S.meta.owner) ids.add(S.meta.owner); S.notes.forEach(n=>{n.createdBy&&ids.add(n.createdBy)}); S.blocks.forEach(b=>{b.textBy&&ids.add(b.textBy)}); S.events.forEach(e=>{e.who&&ids.add(e.who);e.createdBy&&ids.add(e.createdBy)}); S.allTickets.forEach(t=>{t.assignee&&ids.add(t.assignee);t.createdBy&&ids.add(t.createdBy)}); S.comments.forEach(c=>{c.author&&ids.add(c.author)}); if(S.me?.id) ids.add(S.me.id); siteDmIds().forEach(i=>ids.add(i)); S.msgs.forEach(m=>{ if(m.kind==='dm'){ m.from&&ids.add(m.from); m.to&&ids.add(m.to); } }); return [...ids]; }
 async function refreshProfiles(){ if(!S.user) return; const ids=teamIds(); if(!ids.length) return; try{ S.profiles=await S.user.profiles(ids); }catch{} }
 const avCache={};
 function initialsAvatar(name){
@@ -4039,7 +4037,7 @@ function fillTeam(){
           m.id!==me&&canMsg()?h('button',{class:'btn',type:'button',onclick:()=>{ closeOverlay(); openInbox(null,{tab:'msg',peer:m.id}); }},'Escribir'):null,
           lead?h('button',{class:'ibtn',type:'button','aria-label':'Opciones de '+p.name,onclick:e=>openMenu(e.currentTarget,[
             L?{label:m.id===me?'Dejar de ser líder':'Quitar como líder',icon:ICON_CROWN,run:()=>setLeader(m.id,false)}:{label:'Hacer líder',icon:ICON_CROWN,run:()=>setLeader(m.id,true)},siteRemoveItem(m.id,e.currentTarget)])},svgEl(ICON_DOTS)):null); }),siteTeamExtra()),
-      siteTeamAdd(), siteDeskPeople(), teamStuckEl(),
+      siteTeamAdd(), teamStuckEl(),
       h('p',{class:'gp-hint',text:'El líder puede ver los pendientes de todos y si ya los vieron. Una nota o grupo con candado solo lo cambia su dueño; los demás, incluido el líder, le piden permiso.'})));
 }
 
@@ -4271,7 +4269,7 @@ function inboxCounts(){
   return {msg,rem,all:ids.size};
 }
 function convPeople(){
-  const me=myId(); const ids=S.team.map(m=>m.id).filter(id=>id&&id!==me);
+  const me=myId(); const ids=[...new Set([...S.team.map(m=>m.id),...siteDmIds()])].filter(id=>id&&id!==me);
   allMsgs().forEach(m=>{ if(m.priv) return; const o=m.from===me?m.to:m.to===me?m.from:null; if(o&&o!==me&&!ids.includes(o)) ids.push(o); });
   return ids.map(id=>{ const l=dmsWith(id); return {id,last:l[l.length-1]||null,unread:l.filter(unreadIn).length}; })
     .sort((a,b)=>(b.last?.at||0)-(a.last?.at||0));
@@ -7048,7 +7046,9 @@ function siteBar(){
   const enter=h('button',{type:'button',class:'db-share alt',id:'enterBtn',hidden:true,onclick:()=>APP_SITE.signInGoogle()},'Entrar');
   const share=h('button',{type:'button',class:'db-share',id:'shareBtn',hidden:true,'aria-haspopup':'dialog',onclick:e=>openShare(e.currentTarget)},svgEl(ICON_SHARE),h('span',{class:'t',text:'Compartir'}));
   tl.replaceChildren(desk,role); rr.append(enter,share);
+  let gotTeam=false;
   const paint=()=>{ const d=APP_SITE.desk(); if(!d) return;
+    if(!gotTeam){ gotTeam=true; siteLoadMembers(true); }   // el equipo, para escribirle a cualquiera
     desk.hidden=false; share.hidden=false; enter.hidden=!d.anon;
     desk.replaceChildren(h('span',{class:'t',text:d.name||'Escritorio'}),svgEl(ICON_CARET));
     desk.setAttribute('aria-label',`${d.name||'Escritorio'}. Cambiar de escritorio`);
@@ -7184,13 +7184,20 @@ function siteHideList(){
       :'Toca una nota para ocultarla. Las notas ocultas solo las ves tú, aunque alguien tenga permiso de editar.'}));
 }
 
-/* ---------- equipo: arriba todo el equipo (nombre y foto), abajo quién entra a tu escritorio (correo y permiso) ---------- */
-let SITE_MEMBERS=null, SITE_MLOAD=0; const SITE_ADD={email:'',role:'edit'};
+/* ---------- equipo: todo el equipo con nombre y foto (quién entra a tu escritorio está en Compartir) ---------- */
+let SITE_MEMBERS=null, SITE_MLOAD=0, SITE_MT=0; const SITE_ADD={email:'',role:'edit'};
+/* la lista del equipo se pide de nuevo al abrir Equipo (como mucho cada 4 s; si se pidió hace poco, al terminar ese rato) */
 function siteLoadMembers(force){
-  if(!window.APP_SITE?.members||(!force&&Date.now()-SITE_MLOAD<4000)) return; SITE_MLOAD=Date.now();
-  APP_SITE.members().then(ms=>{ const was=JSON.stringify(SITE_MEMBERS); SITE_MEMBERS=ms; if(TEAM?.isConnected&&JSON.stringify(ms)!==was) fillTeam(); }).catch(()=>{});
+  if(!window.APP_SITE?.members) return;
+  const wait=SITE_MLOAD+4000-Date.now();
+  if(!force&&wait>0){ if(!SITE_MT) SITE_MT=setTimeout(()=>{ SITE_MT=0; siteLoadMembers(true); },wait); return; }
+  SITE_MLOAD=Date.now();
+  APP_SITE.members().then(async ms=>{ const was=JSON.stringify(SITE_MEMBERS); SITE_MEMBERS=ms; if(JSON.stringify(ms)===was) return;
+    await refreshProfiles(); renderSoon(); if(TEAM?.isConnected) fillTeam(); if(IB.el?.isConnected) fillInbox(); }).catch(()=>{});
 }
 const siteMemberOf=id=>(SITE_MEMBERS||[]).find(m=>m.id===id)||null;
+/* a quién del equipo le puedes escribir aunque no haya abierto este escritorio */
+const siteDmIds=()=>window.APP_SITE?.dmReady?.()?(SITE_MEMBERS||[]).filter(m=>m.joined&&m.id).map(m=>m.id):[];
 const sitePic=m=>/^(https:\/\/|data:image\/svg\+xml;)/.test(m.photo||'')?m.photo:initialsAvatar(m.name||m.email);
 /* quitar a alguien del equipo: solo el dueño del equipo, y nunca a otro dueño ni a sí mismo */
 function siteCanRemove(m){ return !!m&&!!window.APP_SITE?.teamOwner?.()&&!m.owner&&m.email!==APP_SITE.email(); }
@@ -7209,6 +7216,7 @@ function siteTeamExtra(){
     h('div',{class:'tm st-out','data-email':m.email},h('img',{class:'av',src:sitePic(m),alt:'',referrerpolicy:'no-referrer'}),
       h('span',{class:'tm-t',title:m.email},h('b',{text:m.name||m.email}),
         h('small',{text:m.joined?`${m.owner?'Dueño del equipo':'Miembro'} · todavía no abre este escritorio`:'Todavía no entra a Klox'})),
+      m.joined&&canMsg()&&window.APP_SITE?.dmReady?.()?h('button',{class:'btn',type:'button',onclick:()=>{ closeOverlay(); openInbox(null,{tab:'msg',peer:m.id}); }},'Escribir'):null,
       siteCanRemove(m)?h('button',{class:'ibtn',type:'button','aria-label':'Opciones de '+(m.name||m.email),onclick:e=>{ const a=e.currentTarget;
         openMenu(a,[{label:'Quitar del equipo…',icon:ICON_X,danger:true,run:()=>siteConfirmRemove(m,a)}]); }},svgEl(ICON_DOTS)):null));
 }
@@ -7236,23 +7244,6 @@ function siteTeamAdd(){
     mine?h('label',{class:'st-chk',for:'st_role'},h('span',{text:'En tu escritorio:'}),sel):null,
     h('p',{class:'hint',text:'Cada persona tiene su propio escritorio, que se crea la primera vez que entra con su cuenta de Google.'}));
 }
-/* abajo: quién entra a tu escritorio, con su correo y lo que puede hacer */
-const SITE_LINK_SHORT={none:'Con tu link no entra nadie más.',view:'Además, cualquiera con tu link lo puede ver.',edit:'Además, cualquiera con tu link que entre con Google lo puede editar.'};
-function siteDeskPeople(){
-  const d=window.APP_SITE?.desk?.(); if(!d?.mine) return null;
-  const ppl=Object.entries(d.people).sort((a,b)=>a[0].localeCompare(b[0]));
-  const set=(e,r)=>()=>APP_SITE.setPerson(e,r).catch(x=>toast(x.message||'No se pudo cambiar.'));
-  return h('div',{class:'field st-team st-desk'},h('span',{class:'lbl',text:'Quién entra a tu escritorio'}),
-    ppl.length?h('div',{class:'team-list st-list'},ppl.map(([e,r])=>{ const P=SITE_PERM[r]||SITE_PERM.view;
-      return h('div',{class:'tm','data-email':e},h('span',{class:'sh-av','aria-hidden':'true',text:(e[0]||'?').toUpperCase()}),
-        h('span',{class:'tm-t'},h('b',{text:e}),h('small',{},svgEl(P.ico()),P.t)),
-        h('button',{class:'ibtn',type:'button','aria-label':'Cambiar el acceso de '+e,onclick:ev=>openMenu(ev.currentTarget,[
-          ...Object.entries(SITE_PERM).filter(([k])=>k!==r).map(([k,v])=>({label:v.menu,icon:v.ico(),run:set(e,k)})),
-          {label:'Quitar acceso',icon:ICON_X,danger:true,run:set(e,null)}])},svgEl(ICON_DOTS))); }))
-      :h('p',{class:'hint',text:'Todavía no compartes tu escritorio con nadie por correo. Lo haces aquí arriba al agregar a alguien, o en Compartir.'}),
-    h('p',{class:'hint',text:SITE_LINK_SHORT[d.link]||''}));
-}
-
 /* ---------- "Ver y sus tareas": lo asignado a ti se mueve aunque el escritorio sea de solo ver ---------- */
 function siteMine(kind,x){ return !!x&&!!window.APP_SITE?.taskRole?.()&&!!S.me?.id&&taskWho(kind,x)===S.me.id; }
 const canDo=(kind,x)=>!!x&&(!!x.__desk||S.baseWrite!==false||siteMine(kind,x));

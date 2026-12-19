@@ -1,5 +1,5 @@
-/* Equipo: everyone on the team on top (name and photo), who comes into your desk below (email and permission);
-   the team's owner adds or removes people from there (Firebase emulators + tests/serve.js). */
+/* Equipo: everyone on the team with name and photo (who comes into your desk is in Compartir); the team's owner adds or
+   removes people from there, and messages reach anyone on the team from any desk (Firebase emulators + tests/serve.js). */
 const { chromium } = require('playwright'); const { execSync } = require('child_process');
 const SITE = 'http://127.0.0.1:5173/', URL0 = SITE + '?emu=1', FS = 'http://127.0.0.1:8080/v1/projects/demo-klox/databases/(default)/documents';
 const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
@@ -29,7 +29,6 @@ const openTeam = async p => { await p.click('#teamBtn'); await p.waitForSelector
 const closeTeam = async p => { await p.keyboard.press('Escape'); await p.waitForSelector('.tpop', { state: 'detached', timeout: 4000 }).catch(() => {}); };
 /* the top list (the team) and the bottom one (your desk) */
 const top = p => p.$$eval('.tpop .pop-body > .team-list > .tm', rs => rs.map(r => ({ e: r.dataset.email || '', t: r.querySelector('.tm-t')?.textContent || '', img: !!r.querySelector('img.av'), btns: [...r.querySelectorAll('button')].map(b => b.textContent || b.getAttribute('aria-label')) })));
-const bottom = p => p.$$eval('.tpop .st-desk .tm', rs => rs.map(r => r.dataset.email + ':' + r.querySelector('small').textContent));
 const docGone = async (p, path) => { for (let i = 0; i < 20; i++){ if (!(await adminGet(path)).fields) return true; await p.waitForTimeout(250); } return false; };
 const docThere = async (p, path, test = d => !!d.fields) => { for (let i = 0; i < 20; i++){ if (test(await adminGet(path))) return true; await p.waitForTimeout(250); } return false; };
 
@@ -47,7 +46,7 @@ const docThere = async (p, path, test = d => !!d.fields) => { for (let i = 0; i 
   let t0 = await top(c);
   ok('Carlos con su foto, "Mis pendientes" y sin opción de quitarse', /Carlos/.test(t0[0].t) && t0[0].img && t0[0].btns.includes('Mis pendientes') && !t0[0].btns.some(x => /Quitar/.test(x)), JSON.stringify(t0[0]));
   ok('Ana, que no ha entrado, sale con su correo y "Todavía no entra a Klox"', t0[1].e === 'ana@test.com' && /ana@test\.com\s*Todavía no entra a Klox/.test(t0[1].t) && t0[1].img, JSON.stringify(t0[1]));
-  ok('abajo: "Quién entra a tu escritorio", todavía nadie', /Quién entra a tu escritorio/.test(await c.$eval('.tpop .st-desk', e => e.textContent)) && (await bottom(c)).length === 0);
+  ok('ya no repite abajo quién entra a tu escritorio (eso está en Compartir)', !(await c.$('.tpop .st-desk')) && !/Quién entra a tu escritorio/.test(await c.$eval('.tpop', e => e.textContent)));
   ok('el permiso para tu escritorio viene en "Puede editar"', (await c.$eval('#st_role', e => e.value)) === 'edit');
   await c.screenshot({ path: out('equipo-1-lista.png') });
 
@@ -59,7 +58,7 @@ const docThere = async (p, path, test = d => !!d.fields) => { for (let i = 0; i 
   ok('se crea members/nuevo@test.com en minúsculas, con id u_… y owner false', /^u_[A-Za-z0-9]{22}$/.test(m.fields?.id?.stringValue || '') && m.fields?.owner?.booleanValue === false, JSON.stringify(m.fields || {}));
   ok('puede editar el escritorio de Carlos y le sale en su menú', await docThere(c, 'desks/' + D, d => d.fields?.people?.mapValue?.fields?.['nuevo@test.com']?.stringValue === 'edit') && await docThere(c, `shares/nuevo@test.com/desks/${D}`, d => d.fields?.role?.stringValue === 'edit'));
   ok('sale arriba en el equipo', await until(c, () => !!document.querySelector('.tpop .team-list > .tm[data-email="nuevo@test.com"]')));
-  ok('y abajo con su correo y "Puede editar"', await until(c, () => [...document.querySelectorAll('.tpop .st-desk .tm')].some(r => r.dataset.email === 'nuevo@test.com' && /Puede editar/.test(r.textContent))));
+
   ok('el campo queda vacío', (await c.inputValue('#st_em')) === '');
 
   /* ---- the same person again, a bad address, only their own desk, and "Ver y sus tareas" ---- */
@@ -71,14 +70,9 @@ const docThere = async (p, path, test = d => !!d.fields) => { for (let i = 0; i 
   ok('con "Nada, solo el suyo" entra al equipo pero no a tu escritorio', await docThere(c, 'members/lector@test.com') && await until(c, () => !!document.querySelector('.tpop .team-list > .tm[data-email="lector@test.com"]'))
     && !(await adminGet('desks/' + D)).fields?.people?.mapValue?.fields?.['lector@test.com'] && !(await adminGet(`shares/lector@test.com/desks/${D}`)).fields);
   await c.fill('#st_em', 'tareas@test.com'); await c.selectOption('#st_role', 'task'); await c.click('#st_add');
-  ok('con "Ver y sus tareas" abajo dice "Ve y hace sus tareas"', await until(c, () => [...document.querySelectorAll('.tpop .st-desk .tm')].some(r => r.dataset.email === 'tareas@test.com' && /Ve y hace sus tareas/.test(r.textContent))));
+  ok('con "Ver y sus tareas" queda así en Compartir', await docThere(c, 'desks/' + D, d => d.fields?.people?.mapValue?.fields?.['tareas@test.com']?.stringValue === 'task'));
   await c.screenshot({ path: out('equipo-2-agregados.png') });
 
-  /* ---- change a permission from the bottom list ---- */
-  await c.click('.tpop .st-desk .tm[data-email="tareas@test.com"] .ibtn');
-  await c.click('.menu button:has-text("Que solo pueda ver")');
-  ok('desde abajo se cambia el permiso', await until(c, () => /Puede ver/.test(document.querySelector('.tpop .st-desk .tm[data-email="tareas@test.com"] small')?.textContent || ''))
-    && await docThere(c, 'desks/' + D, d => d.fields?.people?.mapValue?.fields?.['tareas@test.com']?.stringValue === 'view'));
 
   /* ---- the new person signs in: their own desk, and Carlos's in the menu ---- */
   const n = await open(b, 'nuevo@test.com', 'Nuevo');
@@ -91,11 +85,10 @@ const docThere = async (p, path, test = d => !!d.fields) => { for (let i = 0; i 
   await until(n, () => document.querySelectorAll('.tpop .pop-body > .team-list > .tm').length === 5);
   const tn = await top(n);
   ok('ella también ve a todo el equipo arriba', tn.length === 5 && tn.some(r => /Carlos.*Dueño del equipo · todavía no abre este escritorio/.test(r.t)), JSON.stringify(tn.map(r => r.t)));
-  ok('pero no puede agregar ni quitar a nadie', !(await n.$('#st_em')) && !tn.some(r => r.e && r.btns.length));
+  ok('pero no puede agregar ni quitar a nadie', !(await n.$('#st_em')) && !tn.some(r => r.e && r.btns.some(x => /Opciones/.test(x || ''))));
   ok('y por código tampoco', await n.evaluate(() => APP_SITE.addMember('otro@test.com').then(() => false, e => /Solo el dueño/.test(e.message))));
   const tok = await googleToken('nuevo@test.com');
   ok('las reglas no la dejan escribir members directo', (await rest(tok, 'PATCH', 'members/otro@test.com', { fields: { id: { stringValue: 'u_x' }, owner: { booleanValue: true } } })) === 403);
-  ok('abajo ve quién entra a SU escritorio (nadie todavía)', /Todavía no compartes tu escritorio/.test(await n.$eval('.tpop .st-desk', e => e.textContent)));
   await closeTeam(c); await openTeam(c);
   ok('en el panel de Carlos ya sale con su nombre', await until(c, () => /^Nuevo.*todavía no abre este escritorio/.test(document.querySelector('.tpop .team-list > .tm[data-email="nuevo@test.com"] .tm-t')?.textContent || ''), null, 10000),
     await c.evaluate(() => document.querySelector('.tpop .team-list > .tm[data-email="nuevo@test.com"] .tm-t')?.textContent));
@@ -108,8 +101,29 @@ const docThere = async (p, path, test = d => !!d.fields) => { for (let i = 0; i 
   const a = await open(b, 'ana@test.com', 'Ana');
   ok('Ana entra', await onDesk(a)); await openTeam(a);
   ok('Ana no ve la parte de agregar', await until(a, () => !!document.querySelector('.tpop .team-list')) && !(await a.$('#st_em')));
+  await closeTeam(a);
+
+  /* ---- messages reach whoever is on the team, even if they never opened your desk ---- */
+  await closeTeam(c); await openTeam(c);
+  ok('a Ana (que no abre tu escritorio) también le puedes escribir', await until(c, () => /Escribir/.test(document.querySelector('.tpop .team-list > .tm[data-email="ana@test.com"]')?.textContent || ''), null, 10000));
+  await c.click('.tpop .team-list > .tm[data-email="ana@test.com"] button:has-text("Escribir")');
+  await c.waitForSelector('.ib-send', { timeout: 8000 }); await c.waitForTimeout(300);
+  await c.fill('textarea[aria-label="Mensaje"]', '¿Puedes revisar el nivel 2?'); await c.press('textarea[aria-label="Mensaje"]', 'Enter');
+  const dmId = await (async () => { for (let i = 0; i < 24; i++){ const l = await adminGet('dms'); const d = (l.documents || []).find(x => x.fields?.text?.stringValue === '¿Puedes revisar el nivel 2?'); if (d) return d.name.split('/').pop(); await c.waitForTimeout(250); } return null; })();
+  ok('el mensaje se guarda aparte del escritorio, solo para los dos', !!dmId && !((await adminGet(`desks/${D}/messages`)).documents || []).length, String(dmId));
+  ok('a Ana le llega en su propio escritorio', await until(a, () => /1/.test(document.querySelector('#inboxBtn .badge')?.textContent || ''), null, 10000));
+  await a.click('#inboxBtn'); await a.waitForTimeout(600);
+  ok('lo ve con el nombre de Carlos', await until(a, () => /Carlos/.test(document.querySelector('.pop')?.textContent || '') && /revisar el nivel 2/.test(document.querySelector('.pop')?.textContent || ''), null, 8000)
+    || await (async () => { const b2 = await a.$('.pop button:has-text("Carlos")'); if (b2) await b2.click(); return until(a, () => /revisar el nivel 2/.test(document.querySelector('.pop')?.textContent || ''), null, 6000); })());
+  const pr = await a.$('.pop button:has-text("Carlos")'); if (pr) await pr.click();
+  ok('al abrirlo queda como visto', await docThere(a, 'dms/' + dmId, d => !!d.fields?.readAt));
+  const ntok = await googleToken('tareas@test.com');
+  ok('nadie más lo puede leer', (await rest(ntok, 'GET', 'dms/' + dmId)) === 403);
+  await a.keyboard.press('Escape');
 
   /* ---- remove: from the ⋯, with a second confirmation ---- */
+  await c.keyboard.press('Escape'); await c.waitForTimeout(400); await openTeam(c);
+  await until(c, () => !!document.querySelector('.tpop .team-list > .tm[data-email="lector@test.com"] .ibtn'), null, 8000);
   await c.click('.tpop .team-list > .tm[data-email="lector@test.com"] .ibtn');
   await c.click('.menu button:has-text("Quitar del equipo")');
   ok('pide confirmar', await until(c, () => /Sí, quitar a lector@test\.com del equipo/.test(document.querySelector('.menu')?.textContent || '')) && !!(await adminGet('members/lector@test.com')).fields);
@@ -127,7 +141,7 @@ const docThere = async (p, path, test = d => !!d.fields) => { for (let i = 0; i 
   /* ---- phone ---- */
   const ph = await open(b, 'carlos@test.com', 'Carlos', URL0, { viewport: { width: 390, height: 780 } });
   ok('Carlos en celular', await onDesk(ph)); await ph.waitForTimeout(1500); await openTeam(ph);
-  ok('en celular también sale', await until(ph, () => document.querySelectorAll('.tpop .team-list > .tm').length >= 2 && !!document.querySelector('.tpop .st-desk')));
+  ok('en celular también sale', await until(ph, () => document.querySelectorAll('.tpop .team-list > .tm').length >= 2 && !!document.querySelector('.tpop #st_em')));
   const fits = await ph.evaluate(() => { const r = document.querySelector('.tpop').getBoundingClientRect(); return [...document.querySelectorAll('.st-team input,.st-team button,.st-team select,.st-chk span')].every(e => { const q = e.getBoundingClientRect(); return q.left >= r.left - 1 && q.right <= r.right + 1; }); });
   ok('nada se sale del panel en celular', fits);
   await ph.waitForTimeout(1200); ok('el panel sigue abierto en celular', !!(await ph.$('.tpop')));

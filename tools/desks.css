@@ -58,8 +58,6 @@ svg.lk.hidm{color:var(--accent)}
 .st-team .st-chk select{width:auto;flex:1;min-width:0}
 .st-chk span{flex:none}
 .tpop .st-out .tm-t small{color:var(--fg-faint)}
-.tpop .st-desk .tm-t small{display:flex;align-items:center;gap:4px}
-.tpop .st-desk .tm-t small svg{width:13px;height:13px;flex:none}
 @media (max-width:720px){
   .st-team .sh-inv{flex-wrap:wrap}
   .st-team .sh-inv input{flex-basis:100%}
