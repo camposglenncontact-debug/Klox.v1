@@ -2,4 +2,4 @@
 export { initializeApp } from 'firebase/app';
 export { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, onIdTokenChanged, connectAuthEmulator, browserLocalPersistence, setPersistence, reauthenticateWithPopup, signInWithCredential, signInAnonymously } from 'firebase/auth';
 export { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, connectFirestoreEmulator,
-  collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, onSnapshot, deleteField, writeBatch } from 'firebase/firestore';
+  collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, onSnapshot, deleteField, writeBatch, query, where } from 'firebase/firestore';

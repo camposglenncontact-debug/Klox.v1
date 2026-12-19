@@ -2,8 +2,8 @@ rules_version = '2';
 // Every person on the team (a document in "members", named by their Google email, with
 // { id: "<their id in the notes>", owner: true|false }) has their own desk in desks/<desk id>.
 // The desk's owner decides who else gets in: anyone with the link (link: "none" | "view" | "edit")
-// and people by email (people: { "<email>": "view" | "edit" }). Seeing needs no account (anonymous
-// sign-in); changing anything needs Google.
+// and people by email (people: { "<email>": "view" | "task" | "edit" }). Seeing needs no account (anonymous
+// sign-in); changing anything needs Google. "task" sees the desk and only moves along what is assigned to them.
 service cloud.firestore {
   match /databases/{database}/documents {
     function authed() { return request.auth != null; }
@@ -26,18 +26,21 @@ service cloud.firestore {
     function roleIn(k) {
       return (isMember() && k.owner == memberId()) ? 'owner'
         : (google() && (personRole(k) == 'edit' || k.get('link', 'none') == 'edit')) ? 'edit'
+        : personRole(k) == 'task' ? 'task'
         : (k.get('link', 'none') in ['view', 'edit'] || personRole(k) == 'view') ? 'view'
         : 'none';
     }
     function canView(d) { return authed() && exists(/databases/$(database)/documents/desks/$(d)) && roleIn(deskData(d)) != 'none'; }
     function canEdit(d) { return authed() && exists(/databases/$(database)/documents/desks/$(d)) && roleIn(deskData(d)) in ['owner', 'edit']; }
+    function taskPerson(d) { return google() && exists(/databases/$(database)/documents/desks/$(d)) && roleIn(deskData(d)) == 'task'; }
+    function onlyKeys(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
     function ownsDesk(d) { return isMember() && exists(/databases/$(database)/documents/desks/$(d)) && deskData(d).owner == memberId(); }
     function validDesk(k) {
       return k.keys().hasOnly(['owner', 'ownerName', 'name', 'link', 'people', 'legacy', 'at'])
         && k.owner is string && k.name is string && k.name.size() <= 80
         && k.get('ownerName', '') is string && k.get('ownerName', '').size() <= 80
         && k.link in ['none', 'view', 'edit']
-        && k.people is map && k.people.size() <= 300 && k.people.values().hasOnly(['view', 'edit']);
+        && k.people is map && k.people.size() <= 300 && k.people.values().hasOnly(['view', 'task', 'edit']);
     }
 
     match /members/{em} {
@@ -77,6 +80,18 @@ service cloud.firestore {
           : col.matches('h_.*') ? ownsDesk(d) : canView(d);
         allow write: if col.matches('priv_.*') ? (google() && col == 'priv_' + me() && canView(d))
           : col.matches('h_.*') ? ownsDesk(d) : canEdit(d);
+      }
+      // "Ver y sus tareas": seen, done, asking for help and the column of their own tasks; and their line in the team
+      match /events/{eid} {
+        allow update: if taskPerson(d) && resource.data.get('who', null) == me()
+          && onlyKeys(['tstat', 'torder', 'doneAt', 'doneBy', 'ackBy', 'ackAt', 'stuck', 'updatedAt']);
+      }
+      match /tickets/{tid} {
+        allow update: if taskPerson(d) && resource.data.get('assignee', null) == me()
+          && onlyKeys(['status', 'order', 'updatedAt', 'ackBy', 'ackAt', 'stuck', 'startedAt', 'closedAt', 'closedBy', 'reopenedAt', 'verifiedAt', 'verifiedBy']);
+      }
+      match /team/{tid} {
+        allow create, update: if taskPerson(d) && tid == me() && request.resource.data.keys().hasOnly(['joinedAt', 'alias']);
       }
     }
 

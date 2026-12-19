@@ -106,9 +106,48 @@ sub("const evMaxNum=()=>S.events.reduce((m,x)=>Math.max(m,x.num||0),0);",
 sub("    h('span',{class:'ot'},'de ',h('strong',{text:o.name}),mine?' (tú)':'',others.length?",
     "    h('span',{class:'ot'},'de ',h('strong',{text:o.name}),mine?' (tú)':'',siteHid(n.id)?' · solo tú la ves':others.length?")
 
-# team: whoever owns the team adds people to Klox from the Equipo panel
-sub("      teamStuckEl(),\n      h('p',{class:'gp-hint',text:'El líder puede ver",
-    "      teamStuckEl(), siteTeamAdmin(),\n      h('p',{class:'gp-hint',text:'El líder puede ver")
+# Equipo: everyone on the team on top (name and photo), who comes into your desk below (email and permission)
+sub("{label:'Hacer líder',icon:ICON_CROWN,run:()=>setLeader(m.id,true)}])},svgEl(ICON_DOTS)):null); })),\n      teamStuckEl(),",
+    "{label:'Hacer líder',icon:ICON_CROWN,run:()=>setLeader(m.id,true)},siteRemoveItem(m.id,e.currentTarget)])},svgEl(ICON_DOTS)):null); }),siteTeamExtra()),\n      siteTeamAdd(), siteDeskPeople(), teamStuckEl(),")
+
+# "Ver y sus tareas": seen, done and asking for help on what is assigned to you, even on a desk you only see
+sub("async function setAck(kind,x,on){\n  if(S.baseWrite===false||!S.me?.id) return;",
+    "async function setAck(kind,x,on){\n  if(!canDo(kind,x)||!S.me?.id) return;")
+sub("  Object.assign(x,patch); render();\n  try{ await S.db.collection(kind==='t'?'tickets':'events').doc(x.id).update(patch); }catch(e){ handleWriteError(e); }",
+    "  Object.assign(x,patch); render();\n  try{ await siteCol(x,kind==='t'?'tickets':'events').doc(x.id).update(patch); }catch(e){ handleWriteError(e); }")
+sub("async function toggleDone(it){\n  if(S.baseWrite===false||!S.me?.id) return;",
+    "async function toggleDone(it){\n  if(!canDo(it.kind,it.x)||!S.me?.id) return;")
+sub("  try{ await S.db.collection(col).doc(x.id).update(patch); }catch(e){ handleWriteError(e); }",
+    "  try{ await siteCol(x,col).doc(x.id).update(patch); }catch(e){ handleWriteError(e); }")
+sub("async function setStuck(kind,x,val){\n  const me=S.me?.id; if(S.baseWrite===false||!me) return;",
+    "async function setStuck(kind,x,val){\n  const me=S.me?.id; if(!canDo(kind,x)||!me) return;")
+sub("  Object.assign(x,patch,{stuck:{...(x.stuck||{}),...patch.stuck}}); render();\n  try{ await S.db.collection(kind==='t'?'tickets':'events').doc(x.id).update(patch); }",
+    "  Object.assign(x,patch,{stuck:{...(x.stuck||{}),...patch.stuck}}); render();\n  try{ await siteCol(x,kind==='t'?'tickets':'events').doc(x.id).update(patch); }")
+sub("function stuckDialog(kind,x,origin,back){\n  if(!S.me?.id||S.baseWrite===false) return;",
+    "function stuckDialog(kind,x,origin,back){\n  if(!S.me?.id||!canDo(kind,x)) return;")
+sub("const me=S.me?.id, mine=me===w, can=S.baseWrite!==false&&!!me&&!!S.db;",
+    "const me=S.me?.id, mine=me===w, can=canDo(kind,x)&&!!me&&!!S.db;")
+sub("const st=isStuck(it.kind,it.x), k=it.kind+':'+it.id+':h', base=S.baseWrite!==false&&!!S.me?.id;",
+    "const st=isStuck(it.kind,it.x), k=it.kind+':'+it.id+':h', base=canDo(it.kind,it.x)&&!!S.me?.id;")
+sub("const k=it.kind+':'+it.id, ro=S.baseWrite===false||!!other,",
+    "const k=it.kind+':'+it.id, ro=!canDo(it.kind,it.x)||!!other,")
+sub("mine&&!seen&&!done&&S.baseWrite!==false?h('button',{type:'button',class:'btn ack-btn'",
+    "mine&&!seen&&!done&&canDo(kind,x)?h('button',{type:'button',class:'btn ack-btn'")
+sub("function tkSyncMain(m,o={}){\n  if(!m||m.parent||S.baseWrite===false||!S.db) return;",
+    "function tkSyncMain(m,o={}){\n  if(!m||m.parent||(S.baseWrite===false&&!siteMine('e',m))||!S.db) return;")
+sub("  if(S.me?.id && S.canWrite!==false){\n    try{ const ref=db.collection('team').doc(S.me.id);",
+    "  if(S.me?.id && (S.canWrite!==false||window.APP_SITE?.taskRole?.())){\n    try{ const ref=db.collection('team').doc(S.me.id);")
+
+# tasks assigned to you on other desks show in Mis pendientes on your own desk; tapping one opens that desk
+sub("  return out;\n}\nconst BUCKETS=", "  return out.concat(siteRemoteTasks(uid));\n}\nconst BUCKETS=")
+sub("const pm=it.kind==='e'&&tkParentOf(it.x); if(pm)", "const pm=it.kind==='e'&&(it.x.__ptitle?{title:it.x.__ptitle}:tkParentOf(it.x)); if(pm)")
+sub("function goToTask(it,origin){\n", "function goToTask(it,origin){\n  if(it.remote){ PP.el=null; closeOverlay(); APP_SITE.go(it.remote); return; }\n")
+sub("  const others=S.team.filter(m=>m.id!==me).sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0));",
+    "  const others=x.__desk?[]:S.team.filter(m=>m.id!==me).sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0));")
+
+# the Equipo panel follows who comes into the desk, live
+sub("maybeSeed(); await refreshProfiles(); renderWhoFilter(); renderSoon(); },onErr);",
+    "maybeSeed(); await refreshProfiles(); renderWhoFilter(); renderSoon(); if(TEAM?.isConnected) fillTeam(); },onErr);")
 
 assert '/_blob/' not in s
 head = ('<!doctype html><html lang="es"><head><meta charset="utf-8">'

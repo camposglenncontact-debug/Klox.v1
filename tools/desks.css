@@ -55,9 +55,11 @@ svg.lk.hidm{color:var(--accent)}
 .st-team .tm-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-team .st-rm{flex:none}
 .st-chk{display:flex;align-items:center;gap:8px;font:500 13px var(--font-body);color:var(--fg-soft);cursor:pointer}
-.st-team .st-chk .rm-sw{width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--edge)}
-.st-team .st-chk .rm-sw:checked{background:var(--ack)}
-.st-chk span{min-width:0}
+.st-team .st-chk select{width:auto;flex:1;min-width:0}
+.st-chk span{flex:none}
+.tpop .st-out .tm-t small{color:var(--fg-faint)}
+.tpop .st-desk .tm-t small{display:flex;align-items:center;gap:4px}
+.tpop .st-desk .tm-t small svg{width:13px;height:13px;flex:none}
 @media (max-width:720px){
   .st-team .sh-inv{flex-wrap:wrap}
   .st-team .sh-inv input{flex-basis:100%}

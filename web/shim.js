@@ -210,12 +210,14 @@
     if (/^#importar\b/.test(location.hash)){ importer(); return; } // the board waits until the import is done
     hideGate();
     sessionResolve(ME);
+    watchRemoteTasks();
   }
   function roleIn(k){
     if (!k) return 'none';
     if (ME.member && k.owner === ME.id) return 'owner';
     const p = (!ME.anon && k.people && k.people[ME.email]) || 'none';
     if (!ME.anon && (p === 'edit' || k.link === 'edit')) return 'edit';
+    if (!ME.anon && p === 'task') return 'task';   // sees everything, only moves along what is assigned to them
     if (k.link === 'view' || k.link === 'edit' || p === 'view') return 'view';
     return 'none';
   }
@@ -495,7 +497,9 @@
   /* ---------- the namespaces the page asks for ---------- */
   function snapOf(d, id){ const data = d.exists() ? d.data() : undefined; return { id: id || d.id, exists: d.exists(), data: () => data }; }
   const deny = () => Promise.reject(err('permission_denied', 'Solo puedes ver este escritorio.'));
-  const mayWrite = path => canEdit() || (!ME.anon && path.startsWith(`desks/${DESK}/${privCol(ME.id)}/`));
+  const TASK_DOC = /^desks\/[^/]+\/(events|tickets)\/[^/]+$/;
+  const mayWrite = path => canEdit() || (!ME.anon && path.startsWith(`desks/${DESK}/${privCol(ME.id)}/`))
+    || (!!D && D.role === 'task' && !ME.anon && path.startsWith(`desks/${DESK}/`) && (TASK_DOC.test(path) || path === `desks/${DESK}/team/${ME.id}`));
   function docApi(path){
     const r = ref(path);
     return {
@@ -662,7 +666,10 @@
   }
   async function setPeople(people){
     const no = ownerOnly(); if (no) throw no;
-    await FB.setDoc(ref('desks/' + DESK), { people, at: Date.now() }, { mergeFields: ['people', 'at'] }).catch(e => { throw mapErr(e); });
+    await FB.setDoc(ref('desks/' + DESK), { people, at: Date.now() }, { mergeFields: ['people', 'at'] }).catch(e => {
+      const m = mapErr(e);   // "Ver y sus tareas" needs the rules from that update
+      throw m.code === 'permission_denied' && Object.values(people).includes('task') ? err('permission_denied', 'Para "Ver y sus tareas" falta pegar las reglas nuevas en Firebase (Firestore → Reglas).') : m;
+    });
   }
   /* shares/<email>/desks/<desk>: lets the invited person find the desk in their menu */
   function shareNote(deskId, email, role, name, ownerName){
@@ -675,6 +682,31 @@
     catch { return []; }
   }
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  /* ---------- tasks assigned to you on other people's desks: they show in Mis pendientes on your own desk ---------- */
+  const REMOTE = { on: false, sets: new Map(), subs: new Set() };
+  function watchRemoteTasks(){
+    if (REMOTE.on || !ME || ME.anon || !ME.member || !D || D.owner !== ME.id) return;
+    REMOTE.on = true;
+    const tell = () => REMOTE.subs.forEach(f => { try { f(); } catch {} });
+    sharedWithMe().then(list => {
+      for (const x of list){
+        if (x.id === DESK || !['task', 'edit'].includes(x.role)) continue;
+        const desk = { id: x.id, name: x.name || '', ownerName: x.ownerName || '', role: x.role };
+        for (const [col, field] of [['events', 'who'], ['tickets', 'assignee']]){
+          const q = FB.query(FB.collection(FS, `desks/${x.id}/${col}`), FB.where(field, '==', ME.id));
+          FB.onSnapshot(q, s => { REMOTE.sets.set(x.id + '/' + col, { desk, col, docs: s.docs.map(d => ({ id: d.id, ...d.data() })) }); tell(); },
+            () => { REMOTE.sets.delete(x.id + '/' + col); tell(); });
+        }
+      }
+    });
+  }
+  function deskDb(id){
+    if (!DESK_RE.test(String(id || ''))) throw err('invalid_argument', id);
+    return { collection: c => ({ doc: i => ({
+      update: data => FB.setDoc(ref(`desks/${id}/${c}/${i}`), forMerge(data), { merge: true }).catch(e => { throw mapErr(e); })
+    }) }) };
+  }
 
   /* ---------- import: one-time move of a board from claude.ai into your desk (open the site with #importar) ---------- */
   const MB = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
@@ -780,7 +812,7 @@
       const e = String(email || '').trim().toLowerCase();
       if (!EMAIL_RE.test(e)) throw err('invalid_argument', 'Ese correo no se ve bien.');
       if (e === ME.email) throw err('invalid_argument', 'Ese es tu propio correo.');
-      const r = role === 'view' || role === 'edit' ? role : null;
+      const r = ['view', 'task', 'edit'].includes(role) ? role : null;
       const people = { ...D.people }; if (r) people[e] = r; else delete people[e];
       await setPeople(people);
       await shareNote(DESK, e, r, D.name, D.ownerName);
@@ -796,19 +828,32 @@
     go: id => location.assign(deskUrl(id)),
     /* the team: who has a desk of their own here; only the team's owner adds or removes people */
     teamOwner: () => !!(ME && ME.teamOwner),
+    taskRole: () => !!D && D.role === 'task',
+    /* [{desk:{id,name,ownerName,role}, col:'events'|'tickets', docs:[...]}] from the other desks */
+    remoteTasks: () => [...REMOTE.sets.values()],
+    onRemoteTasks: f => { REMOTE.subs.add(f); return () => REMOTE.subs.delete(f); },
+    deskDb,
+    /* everyone on the team, with the name and photo of who already came in (profiles/<id>, written on their first sign-in) */
     members: async () => {
-      if (!ME || !ME.teamOwner) return [];
+      if (!ME || !ME.member) return [];
       const s = await FB.getDocs(FB.collection(FS, 'members')).catch(e => { throw mapErr(e); });
-      return s.docs.map(d => ({ email: d.id, owner: d.data().owner === true })).sort((a, b) => (b.owner - a.owner) || a.email.localeCompare(b.email));
+      const list = s.docs.map(d => ({ email: d.id, owner: d.data().owner === true, id: String(d.data().id || '') }));
+      if (profReady) await profReady;
+      await Promise.all(list.map(m => m.id && askProfile(m.id)).filter(Boolean));
+      return list.map(m => { const p = m.id === ME.id ? { name: ME.name, avatarUrl: ME.photo } : PROFILES.get(m.id);
+        return { ...m, joined: !!p, name: (p && p.name) || '', photo: p ? (p.avatarUrl || initialAvatar(p.name || m.email, colorOf(m.id))) : '' }; })
+        .sort((a, b) => (b.owner - a.owner) || a.email.localeCompare(b.email));
     },
-    addMember: async (email, edit) => {
+    /* role: what they get on the open desk if it is yours ('view' | 'task' | 'edit'; true = 'edit') */
+    addMember: async (email, role) => {
       if (!ME || !ME.teamOwner) throw err('permission_denied', 'Solo el dueño del equipo agrega personas.');
       const e = String(email || '').trim().toLowerCase();
       if (!EMAIL_RE.test(e)) throw err('invalid_argument', 'Ese correo no se ve bien.');
       const r = ref('members/' + e);
       if ((await FB.getDoc(r).catch(x => { throw mapErr(x); })).exists()) throw err('already_exists', 'Esa persona ya está en el equipo.');
       await FB.setDoc(r, { id: newMemberId(), owner: false }).catch(x => { throw mapErr(x); });
-      if (edit && D && D.role === 'owner' && D.people[e] !== 'edit'){ await setPeople({ ...D.people, [e]: 'edit' }); await shareNote(DESK, e, 'edit', D.name, D.ownerName); }
+      const rl = role === true ? 'edit' : ['view', 'task', 'edit'].includes(role) ? role : null;
+      if (rl && D && D.role === 'owner' && D.people[e] !== rl){ await setPeople({ ...D.people, [e]: rl }); await shareNote(DESK, e, rl, D.name, D.ownerName); }
     },
     removeMember: async email => {
       if (!ME || !ME.teamOwner) throw err('permission_denied', 'Solo el dueño del equipo quita personas.');
@@ -817,6 +862,9 @@
       const r = ref('members/' + e), s = await FB.getDoc(r).catch(x => { throw mapErr(x); });
       if (s.exists() && s.data().owner === true) throw err('invalid_argument', 'No se puede quitar a quien es dueño del equipo.');
       await FB.deleteDoc(r).catch(x => { throw mapErr(x); });
+      /* off your desk's people too, so they no longer show up to assign (their past tasks keep their name) */
+      const mid = s.exists() ? String(s.data().id || '') : '';
+      if (D && D.role === 'owner' && mid && mid !== ME.id) await FB.deleteDoc(ref(`desks/${DESK}/team/${mid}`)).catch(() => {});
       if (D && D.role === 'owner' && D.people[e]){ const p = { ...D.people }; delete p[e]; await setPeople(p); await shareNote(DESK, e, null); }
     },
     /* the eye: notes only the desk's owner sees */
