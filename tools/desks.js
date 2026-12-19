@@ -29,9 +29,10 @@ function siteBar(){
     desk.setAttribute('aria-label',`${d.name||'Escritorio'}. Cambiar de escritorio`);
     role.hidden=d.mine; role.textContent=SITE_ROLE[d.role]||'';
     share.setAttribute('aria-label',d.mine?'Compartir tu escritorio':'Compartir este escritorio');
-    if(SHARE?.isConnected) fillShare(); if(TEAM?.isConnected) fillTeam(); };
+    siteTeamSync(); if(SHARE?.isConnected) fillShare(); if(TEAM?.isConnected) fillTeam(); };
   APP_SITE.onDesk(paint); claude.use('user').then(paint);
   APP_SITE.onRemoteTasks?.(()=>renderSoon());
+  APP_SITE.onGranted?.(g=>toast(g.error?g.error:`${person(g.uid).name} ya tiene "Ver y sus tareas" en tu escritorio: lo ve sin cambiarlo y hace sus tareas.`));
 }
 async function copyDeskLink(input){
   const d=APP_SITE.desk(); if(!d) return;
@@ -168,12 +169,41 @@ function siteLoadMembers(force){
   if(!force&&wait>0){ if(!SITE_MT) SITE_MT=setTimeout(()=>{ SITE_MT=0; siteLoadMembers(true); },wait); return; }
   SITE_MLOAD=Date.now();
   APP_SITE.members().then(async ms=>{ const was=JSON.stringify(SITE_MEMBERS); SITE_MEMBERS=ms; if(JSON.stringify(ms)===was) return;
-    await refreshProfiles(); renderSoon(); if(TEAM?.isConnected) fillTeam(); if(IB.el?.isConnected) fillInbox(); }).catch(()=>{});
+    siteTeamSync(); await refreshProfiles(); renderSoon(); if(TEAM?.isConnected) fillTeam(); if(IB.el?.isConnected) fillInbox(); }).catch(()=>{});
 }
 const siteMemberOf=id=>(SITE_MEMBERS||[]).find(m=>m.id===id)||null;
 /* a quién del equipo le puedes escribir aunque no haya abierto este escritorio */
 const siteDmIds=()=>window.APP_SITE?.dmReady?.()?(SITE_MEMBERS||[]).filter(m=>m.joined&&m.id).map(m=>m.id):[];
 const sitePic=m=>/^(https:\/\/|data:image\/svg\+xml;)/.test(m.photo||'')?m.photo:initialsAvatar(m.name||m.email);
+/* a cualquiera del equipo lo puedes poner de encargado aunque no haya abierto el escritorio:
+   en el tuyo, a todo el equipo (al guardar le das "Ver y sus tareas"); en otros, a quien ya tiene permiso */
+let SITE_TEAMRAW=null;
+const siteCanDo=(d,em)=>['task','edit'].includes(d?.people?.[em]);
+function siteTeamPlus(raw){
+  SITE_TEAMRAW=raw;
+  const d=window.APP_SITE?.desk?.(); if(!d||!SITE_MEMBERS) return raw;
+  const have=new Set(raw.map(x=>x.id)), out=raw.slice();
+  for(const m of SITE_MEMBERS){ if(!m.id||have.has(m.id)||!(d.mine||siteCanDo(d,m.email))) continue;
+    have.add(m.id); out.push({id:m.id,joinedAt:9e15,invited:true}); }
+  return out;
+}
+/* ¿al ponerlo de encargado en tu escritorio le vas a dar permiso? */
+function siteNeedsGrant(id){ const d=window.APP_SITE?.desk?.(), m=siteMemberOf(id); return !!d?.mine&&!!m&&m.email!==APP_SITE.email()&&!siteCanDo(d,m.email); }
+function siteGrantHint(sel){
+  if(!sel) return; let hint=sel.parentNode?.querySelector(':scope > .st-grant');
+  const id=sel.value, need=!!id&&siteNeedsGrant(id);
+  if(!need){ hint?.remove(); return; }
+  if(!hint){ hint=h('p',{class:'hint st-grant'}); sel.after(hint); }
+  hint.textContent=`${person(id).name} todavía no tiene permiso en tu escritorio. Al guardar le doy "Ver y sus tareas": lo podrá ver sin cambiarlo y hacer las tareas que le asignes.`;
+}
+document.addEventListener('change',e=>{ if(e.target?.id==='e_who'||e.target?.id==='t_who') siteGrantHint(e.target); },true);
+function siteTeamSync(){
+  if(!SITE_TEAMRAW) return; const next=siteTeamPlus(SITE_TEAMRAW);
+  if(next.map(x=>x.id).join()===S.team.map(x=>x.id).join()) return;
+  S.team=next; refreshProfiles().then(()=>{ renderWhoFilter(); renderSoon(); if(TEAM?.isConnected) fillTeam(); });
+}
+/* el nombre de alguien del equipo que todavía no entra a Klox: su correo */
+const siteNameOf=id=>siteMemberOf(id)?.email||'';
 /* quitar a alguien del equipo: solo el dueño del equipo, y nunca a otro dueño ni a sí mismo */
 function siteCanRemove(m){ return !!m&&!!window.APP_SITE?.teamOwner?.()&&!m.owner&&m.email!==APP_SITE.email(); }
 function siteConfirmRemove(m,anchor){
@@ -182,6 +212,9 @@ function siteConfirmRemove(m,anchor){
     try{ await APP_SITE.removeMember(m.email); toast(`${nm} ya no está en el equipo. Sus notas y su escritorio no se borraron.`); siteLoadMembers(true); }
     catch(e){ toast(e.message||'No se pudo quitar.'); } }}]);
 }
+/* hacer líder a cualquiera del equipo; en tu escritorio, si no tenía permiso, le das "Ver y sus tareas" */
+function siteLeadItem(id){ if(!amLeader()||S.baseWrite===false||!id) return null;
+  return isLeader(id)?{label:'Quitar como líder',icon:ICON_CROWN,run:()=>setLeader(id,false)}:{label:'Hacer líder',icon:ICON_CROWN,run:()=>{ setLeader(id,true); APP_SITE.ensureAccess?.(id); }}; }
 function siteRemoveItem(id,anchor){ const m=siteMemberOf(id); return siteCanRemove(m)?{label:'Quitar del equipo…',icon:ICON_X,danger:true,run:()=>siteConfirmRemove(m,anchor)}:null; }
 /* quienes están en el equipo y todavía no abren este escritorio */
 function siteTeamExtra(){
@@ -192,8 +225,8 @@ function siteTeamExtra(){
       h('span',{class:'tm-t',title:m.email},h('b',{text:m.name||m.email}),
         h('small',{text:m.joined?`${m.owner?'Dueño del equipo':'Miembro'} · todavía no abre este escritorio`:'Todavía no entra a Klox'})),
       m.joined&&canMsg()&&window.APP_SITE?.dmReady?.()?h('button',{class:'btn',type:'button',onclick:()=>{ closeOverlay(); openInbox(null,{tab:'msg',peer:m.id}); }},'Escribir'):null,
-      siteCanRemove(m)?h('button',{class:'ibtn',type:'button','aria-label':'Opciones de '+(m.name||m.email),onclick:e=>{ const a=e.currentTarget;
-        openMenu(a,[{label:'Quitar del equipo…',icon:ICON_X,danger:true,run:()=>siteConfirmRemove(m,a)}]); }},svgEl(ICON_DOTS)):null));
+      siteCanRemove(m)||siteLeadItem(m.id)?h('button',{class:'ibtn',type:'button','aria-label':'Opciones de '+(m.name||m.email),onclick:e=>{ const a=e.currentTarget;
+        openMenu(a,[siteLeadItem(m.id),siteCanRemove(m)?{label:'Quitar del equipo…',icon:ICON_X,danger:true,run:()=>siteConfirmRemove(m,a)}:null]); }},svgEl(ICON_DOTS)):null));
 }
 /* agregar al equipo (solo el dueño del equipo) */
 function siteTeamAdd(){

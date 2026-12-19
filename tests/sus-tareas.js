@@ -50,6 +50,8 @@ const rowsOf = p => p.$$eval('.ppop .pk-row', rs => rs.map(r => ({ t: r.querySel
   const dk = await adminGet('desks/' + D);
   ok('en Firebase queda people.ana = task', dk.fields?.people?.mapValue?.fields?.['ana@test.com']?.stringValue === 'task');
   ok('y le sale en su menú', await (async () => { for (let i = 0; i < 20; i++){ if ((await adminGet(`shares/ana@test.com/desks/${D}`)).fields?.role?.stringValue === 'task') return true; await c.waitForTimeout(250); } return false; })());
+  ok('ya la puede poner de encargada antes de que entre', await untilK(c, () => S.team.some(t => t.id === 'uANA' && t.invited), null, 10000));
+  ok('mientras no entra a Klox sale con su correo', await untilK(c, () => person('uANA').name === 'ana@test.com'));
   await c.screenshot({ path: out('sus-tareas-1-compartir.png') });
   await c.keyboard.press('Escape');
 

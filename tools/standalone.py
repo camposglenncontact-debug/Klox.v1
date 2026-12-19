@@ -155,6 +155,20 @@ sub("function convPeople(){\n  const me=myId(); const ids=S.team.map(m=>m.id).fi
 sub("S.comments.forEach(c=>{c.author&&ids.add(c.author)}); if(S.me?.id) ids.add(S.me.id); return [...ids]; }",
     "S.comments.forEach(c=>{c.author&&ids.add(c.author)}); if(S.me?.id) ids.add(S.me.id); siteDmIds().forEach(i=>ids.add(i)); S.msgs.forEach(m=>{ if(m.kind==='dm'){ m.from&&ids.add(m.from); m.to&&ids.add(m.to); } }); return [...ids]; }")
 
+# whoever you give "Ver y sus tareas" or Editar can be put in charge right away, before they open the desk
+sub("S.team=snap.docs.map(d=>({id:d.id,...d.data()})); got.m=true;", "S.team=siteTeamPlus(snap.docs.map(d=>({id:d.id,...d.data()}))); got.m=true;")
+sub("const name=(t&&t.alias)||p.name||(id&&S.me&&id===S.me.id?(S.me.name||'Tú'):'Alguien');",
+    "const name=(t&&t.alias)||p.name||(id&&S.me&&id===S.me.id?(S.me.name||'Tú'):siteNameOf(id)||'Alguien');")
+
+sub("m.joinedAt>1e12?` · desde ${shortDate(new Date(m.joinedAt))}`:'')",
+    "m.invited?(siteMemberOf(m.id)?.joined===false?' · todavía no entra a Klox':siteNeedsGrant(m.id)?' · sin permiso aquí todavía':' · todavía no abre este escritorio'):m.joinedAt>1e12?` · desde ${shortDate(new Date(m.joinedAt))}`:'')")
+# making someone leader from the team list gives them access on your desk too
+sub("{label:'Hacer líder',icon:ICON_CROWN,run:()=>setLeader(m.id,true)},siteRemoveItem(m.id,e.currentTarget)])",
+    "{label:'Hacer líder',icon:ICON_CROWN,run:()=>{ setLeader(m.id,true); APP_SITE.ensureAccess?.(m.id); }},siteRemoveItem(m.id,e.currentTarget)])")
+
+sub("return h('div',{class:'tm'},h('img',{class:'av',src:p.avatar,alt:''}),",
+    "return h('div',{class:'tm','data-email':siteMemberOf(m.id)?.email||null},h('img',{class:'av',src:p.avatar,alt:''}),")
+
 assert '/_blob/' not in s
 head = ('<!doctype html><html lang="es"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'

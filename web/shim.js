@@ -505,8 +505,8 @@
     return {
       id: r.id, path,
       get: () => FB.getDoc(r).then(s => snapOf(s), e => { throw mapErr(e); }),
-      set: data => mayWrite(path) ? FB.setDoc(r, JSON.parse(JSON.stringify(data))).catch(e => { throw mapErr(e); }) : deny(),
-      update: data => mayWrite(path) ? FB.setDoc(r, forMerge(data), { merge: true }).catch(e => { throw mapErr(e); }) : deny(),
+      set: data => mayWrite(path) ? (grantOnWrite(path, data), FB.setDoc(r, JSON.parse(JSON.stringify(data))).catch(e => { throw mapErr(e); })) : deny(),
+      update: data => mayWrite(path) ? (grantOnWrite(path, data), FB.setDoc(r, forMerge(data), { merge: true }).catch(e => { throw mapErr(e); })) : deny(),
       delete: () => mayWrite(path) ? FB.deleteDoc(r).catch(e => { throw mapErr(e); }) : deny(),
       onSnapshot: (next, fail) => FB.onSnapshot(r, s => next(snapOf(s)), e => fail && fail(mapErr(e)))
     };
@@ -516,11 +516,31 @@
   /* ---------- messages between two people on the team live in dms/<id>: only the two read them, from any desk ---------- */
   const DM = { ids: new Set(), members: null, ok: true };
   const dmReady = () => !!ME && ME.member && !ME.anon;
-  async function memberIds(){
-    if (DM.members) return DM.members;
-    try { const s = await FB.getDocs(FB.collection(FS, 'members')); DM.members = new Set(s.docs.map(d => String(d.data().id || '')).filter(Boolean)); }
-    catch { DM.members = new Set(); }
+  /* team ids → email (asked again when an id is not there: someone was just added) */
+  async function memberIds(want){
+    if (DM.members && (!want || DM.members.has(want))) return DM.members;
+    try { const s = await FB.getDocs(FB.collection(FS, 'members')); DM.members = new Map(s.docs.map(d => [String(d.data().id || ''), d.id]).filter(x => x[0])); }
+    catch { DM.members = DM.members || new Map(); }
     return DM.members;
+  }
+  /* on your desk, putting someone of the team in charge (or making them leader) gives them "Ver y sus tareas" if they had less */
+  const GRANT = { subs: new Set(), busy: new Set() };
+  async function ensureAccess(uid){
+    if (!uid || !D || D.role !== 'owner' || !ME || uid === ME.id || GRANT.busy.has(uid)) return null;
+    const email = (await memberIds(uid)).get(uid); if (!email) return null;
+    if (['task', 'edit'].includes(D.people[email])) return null;
+    GRANT.busy.add(uid);
+    try {
+      await setPeople({ ...D.people, [email]: 'task' }); await shareNote(DESK, email, 'task', D.name, D.ownerName);
+      GRANT.subs.forEach(f => { try { f({ uid, email }); } catch {} }); return email;
+    } catch (e){ GRANT.subs.forEach(f => { try { f({ uid, email, error: e.message || 'No se pudo dar el permiso.' }); } catch {} }); return null; }
+    finally { GRANT.busy.delete(uid); }
+  }
+  const TASK_WHO = /^desks\/[^/]+\/(events|tickets)\/[^/]+$/;
+  function grantOnWrite(path, data){
+    if (!D || D.role !== 'owner' || !TASK_WHO.test(path) || !data) return;
+    const w = typeof data.who === 'string' ? data.who : typeof data.assignee === 'string' ? data.assignee : null;
+    if (w) ensureAccess(w);
   }
   function dmDoc(id){
     const r = ref('dms/' + id);
@@ -882,6 +902,8 @@
     teamOwner: () => !!(ME && ME.teamOwner),
     taskRole: () => !!D && D.role === 'task',
     dmReady,
+    ensureAccess: uid => ensureAccess(String(uid || '')),
+    onGranted: f => { GRANT.subs.add(f); return () => GRANT.subs.delete(f); },
     /* [{desk:{id,name,ownerName,role}, col:'events'|'tickets', docs:[...]}] from the other desks */
     remoteTasks: () => [...REMOTE.sets.values()],
     onRemoteTasks: f => { REMOTE.subs.add(f); return () => REMOTE.subs.delete(f); },
