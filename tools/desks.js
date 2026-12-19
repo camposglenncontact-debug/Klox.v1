@@ -148,3 +148,36 @@ function siteHideList(){
     h('p',{class:'hint',text:nh?`${nh===1?'1 nota oculta':nh+' notas ocultas'}: solo tú las ves, aunque alguien tenga permiso de editar. Al ocultar una nota sale de su grupo.`
       :'Toca una nota para ocultarla. Las notas ocultas solo las ves tú, aunque alguien tenga permiso de editar.'}));
 }
+
+/* ---------- equipo: quien es dueño del equipo agrega o quita personas de Klox ---------- */
+function siteTeamAdmin(){
+  if(!window.APP_SITE?.teamOwner?.()) return null;
+  const d=APP_SITE.desk(), mine=!!d?.mine, me=APP_SITE.email();
+  const em=h('input',{id:'st_em',type:'email',placeholder:'correo@gmail.com',autocomplete:'off',spellcheck:'false'});
+  const ed=h('input',{type:'checkbox',class:'rm-sw',id:'st_ed',role:'switch'}); ed.checked=true;
+  const btn=h('button',{class:'btn blue',type:'button',id:'st_add',text:'Agregar'});
+  const list=h('div',{class:'team-list st-list'},h('p',{class:'hint',text:'Cargando…'}));
+  const row=m=>{ let sure=false;
+    return h('div',{class:'tm'},h('span',{class:'sh-av','aria-hidden':'true',text:(m.email[0]||'?').toUpperCase()}),
+      h('span',{class:'tm-t'},h('b',{text:m.email}),h('small',{text:m.email===me?'Tú · dueño del equipo':m.owner?'Dueño del equipo':'En el equipo'})),
+      m.owner||m.email===me?null:h('button',{class:'btn st-rm',type:'button','aria-label':'Quitar del equipo a '+m.email,onclick:async ev=>{ const b=ev.currentTarget;
+        if(!sure){ sure=true; b.textContent='¿Quitar? Toca otra vez'; return; }
+        b.disabled=true;
+        try{ await APP_SITE.removeMember(m.email); toast(`${m.email} ya no está en el equipo. Sus notas no se borraron.`); load(); }
+        catch(e){ toast(e.message||'No se pudo quitar.'); b.disabled=false; } }},'Quitar')); };
+  const load=async()=>{ try{ const ms=await APP_SITE.members(); list.replaceChildren(...ms.map(row)); }catch(e){ list.replaceChildren(h('p',{class:'hint',text:'No se pudo leer la lista del equipo.'})); } };
+  const add=async()=>{ const v=em.value.trim().toLowerCase(); if(!v){ em.focus(); return; }
+    btn.disabled=true;
+    try{ await APP_SITE.addMember(v,mine&&ed.checked); em.value='';
+      toast(`Listo: ${v} ya está en el equipo. Su escritorio se crea la primera vez que entre con esa cuenta de Google.`); load(); }
+    catch(e){ toast(e.message||'No se pudo agregar.'); }
+    finally{ btn.disabled=false; } };
+  em.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } }); btn.onclick=add;
+  load();
+  return h('div',{class:'field st-team'},
+    h('span',{class:'lbl',text:'Quién puede entrar a Klox'}), list,
+    h('label',{class:'lbl',for:'st_em',text:'Agregar al equipo con su correo de Google'}),
+    h('div',{class:'sh-row sh-inv'},em,btn),
+    mine?h('label',{class:'st-chk'},ed,h('span',{text:'Que también pueda editar mi escritorio'})):null,
+    h('p',{class:'hint',text:'Cada persona tiene su propio escritorio, que se crea la primera vez que entra con su cuenta de Google.'}));
+}

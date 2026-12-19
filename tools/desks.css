@@ -45,3 +45,20 @@ svg.lk.hidm{color:var(--accent)}
 .spop .sh-note:hover{filter:brightness(1.04)}
 .spop .sh-note:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .spop .sh-note[disabled]{opacity:.6;cursor:progress}
+/* equipo: el dueño del equipo agrega o quita personas */
+.st-team{gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--edge-low)}
+.st-team .st-list{max-height:216px;overflow:auto}
+.st-team .sh-row{display:flex;gap:8px;align-items:center}
+.st-team .sh-row input{flex:1;min-width:0}
+.st-team .sh-row .btn{flex:none}
+.st-team .sh-av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--field);color:var(--fg-soft);font:600 14px var(--font-body)}
+.st-team .tm-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-team .st-rm{flex:none}
+.st-chk{display:flex;align-items:center;gap:8px;font:500 13px var(--font-body);color:var(--fg-soft);cursor:pointer}
+.st-team .st-chk .rm-sw{width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--edge)}
+.st-team .st-chk .rm-sw:checked{background:var(--ack)}
+.st-chk span{min-width:0}
+@media (max-width:720px){
+  .st-team .sh-inv{flex-wrap:wrap}
+  .st-team .sh-inv input{flex-basis:100%}
+}

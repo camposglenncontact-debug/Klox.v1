@@ -33,6 +33,7 @@
   const hex32 = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   const AZ = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const newDeskId = () => [...crypto.getRandomValues(new Uint8Array(20))].map(b => AZ[b % AZ.length]).join('');
+  const newMemberId = () => 'u_' + [...crypto.getRandomValues(new Uint8Array(22))].map(b => AZ[b % AZ.length]).join('');
   const colorOf = s => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0; return `hsl(${h % 360} 55% 48%)`; };
   function initialAvatar(name, color){
     const ch = ([...String(name || '?').trim()][0] || '?').toUpperCase().replace(/[<&>"']/g, '');
@@ -793,6 +794,31 @@
     recent: () => ls.get('klox:recent', []).filter(x => x && DESK_RE.test(x.id || '')),
     shared: sharedWithMe,
     go: id => location.assign(deskUrl(id)),
+    /* the team: who has a desk of their own here; only the team's owner adds or removes people */
+    teamOwner: () => !!(ME && ME.teamOwner),
+    members: async () => {
+      if (!ME || !ME.teamOwner) return [];
+      const s = await FB.getDocs(FB.collection(FS, 'members')).catch(e => { throw mapErr(e); });
+      return s.docs.map(d => ({ email: d.id, owner: d.data().owner === true })).sort((a, b) => (b.owner - a.owner) || a.email.localeCompare(b.email));
+    },
+    addMember: async (email, edit) => {
+      if (!ME || !ME.teamOwner) throw err('permission_denied', 'Solo el dueño del equipo agrega personas.');
+      const e = String(email || '').trim().toLowerCase();
+      if (!EMAIL_RE.test(e)) throw err('invalid_argument', 'Ese correo no se ve bien.');
+      const r = ref('members/' + e);
+      if ((await FB.getDoc(r).catch(x => { throw mapErr(x); })).exists()) throw err('already_exists', 'Esa persona ya está en el equipo.');
+      await FB.setDoc(r, { id: newMemberId(), owner: false }).catch(x => { throw mapErr(x); });
+      if (edit && D && D.role === 'owner' && D.people[e] !== 'edit'){ await setPeople({ ...D.people, [e]: 'edit' }); await shareNote(DESK, e, 'edit', D.name, D.ownerName); }
+    },
+    removeMember: async email => {
+      if (!ME || !ME.teamOwner) throw err('permission_denied', 'Solo el dueño del equipo quita personas.');
+      const e = String(email || '').trim().toLowerCase();
+      if (e === ME.email) throw err('invalid_argument', 'No puedes quitarte a ti.');
+      const r = ref('members/' + e), s = await FB.getDoc(r).catch(x => { throw mapErr(x); });
+      if (s.exists() && s.data().owner === true) throw err('invalid_argument', 'No se puede quitar a quien es dueño del equipo.');
+      await FB.deleteDoc(r).catch(x => { throw mapErr(x); });
+      if (D && D.role === 'owner' && D.people[e]){ const p = { ...D.people }; delete p[e]; await setPeople(p); await shareNote(DESK, e, null); }
+    },
     /* the eye: notes only the desk's owner sees */
     canHide: () => ownerHere(),
     isHidden: id => HID.on && isHid('notes', id),

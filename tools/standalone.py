@@ -106,6 +106,10 @@ sub("const evMaxNum=()=>S.events.reduce((m,x)=>Math.max(m,x.num||0),0);",
 sub("    h('span',{class:'ot'},'de ',h('strong',{text:o.name}),mine?' (tú)':'',others.length?",
     "    h('span',{class:'ot'},'de ',h('strong',{text:o.name}),mine?' (tú)':'',siteHid(n.id)?' · solo tú la ves':others.length?")
 
+# team: whoever owns the team adds people to Klox from the Equipo panel
+sub("      teamStuckEl(),\n      h('p',{class:'gp-hint',text:'El líder puede ver",
+    "      teamStuckEl(), siteTeamAdmin(),\n      h('p',{class:'gp-hint',text:'El líder puede ver")
+
 assert '/_blob/' not in s
 head = ('<!doctype html><html lang="es"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
