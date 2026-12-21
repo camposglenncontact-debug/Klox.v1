@@ -250,7 +250,7 @@
   }
   const LOCAL_GLOBAL = /^(prefs3|prefs4|hintSeen2)$/;   // the page's local keys that are the same on every desk
   const SHARED = ['tickets','comments','links','events','meta','requests','messages','sheets','canvas','venns','ties','groups','notes','blocks','team'];
-  const DESK_COLS = [...SHARED, 'styles'];         // what a desk holds today (the board from before the desks had no style guides)
+  const DESK_COLS = [...SHARED, 'styles', 'flows'];   // what a desk holds today (the board from before the desks had no style guides or flowcharts)
   async function commitAll(writes){ for (let i = 0; i < writes.length; i += 400){ const b = FB.writeBatch(FS); writes.slice(i, i + 400).forEach(([p, d]) => b.set(ref(p), d)); await b.commit(); } }
   async function moveLegacyBoard(id){
     const w = [];
@@ -358,8 +358,8 @@
      A hidden note and everything in it (tabs, cards, comments, links, events, sheets, canvas, Venn diagrams,
      style guides and its threads) lives in h_<collection> instead of <collection>. The rules let only the
      desk's owner read or write h_*, so nobody else's browser even receives it; the owner's page sees both, merged. */
-  const HIDEABLE = ['notes', 'blocks', 'tickets', 'comments', 'links', 'events', 'ties', 'sheets', 'canvas', 'venns', 'styles'];
-  const BY_BLOCK = new Set(['sheets', 'canvas', 'venns', 'styles']);   // one doc per tab, named by the tab's id
+  const HIDEABLE = ['notes', 'blocks', 'tickets', 'comments', 'links', 'events', 'ties', 'sheets', 'canvas', 'venns', 'styles', 'flows'];
+  const BY_BLOCK = new Set(['sheets', 'canvas', 'venns', 'styles', 'flows']);   // one doc per tab, named by the tab's id
   const LEGACY_NOTE = 'incidencias', LEGACY_BLOCK = 'k-incidencias';     // cards from before tabs carry no blockId
   const HID = { on: false, docs: {}, pend: {}, subs: new Set(), max: { t: 0, e: 0 }, ready: null, maxSubs: new Set() };
   HIDEABLE.forEach(c => { HID.docs[c] = new Map(); HID.pend[c] = new Map(); });
@@ -806,7 +806,7 @@
         const n = parseInt(top.slice(6, 16), 10); head = JSON.parse(await f.slice(17, 17 + n).text()); base = 17 + n;
       } catch (e){ say.textContent = 'No pude leer ese archivo: ' + e.message; return; }
       if (head.owner !== ME.id){ say.textContent = 'Este archivo es de otra cuenta: sus datos personales son de ' + head.owner + ' y tu acceso usa ' + ME.id + '. Revisa el id en members/' + ME.email + '.'; return; }
-      const NAMES = { notes: 'notas', blocks: 'pestañas', tickets: 'reportes', comments: 'comentarios', links: 'enlaces', events: 'tareas', meta: 'ajustes', requests: 'permisos', messages: 'mensajes', sheets: 'hojas', canvas: 'canvas', venns: 'diagramas de Venn', styles: 'guías de estilo', ties: 'hilos', groups: 'grupos', team: 'equipo' };
+      const NAMES = { notes: 'notas', blocks: 'pestañas', tickets: 'reportes', comments: 'comentarios', links: 'enlaces', events: 'tareas', meta: 'ajustes', requests: 'permisos', messages: 'mensajes', sheets: 'hojas', canvas: 'canvas', venns: 'diagramas de Venn', styles: 'guías de estilo', flows: 'diagramas de flujo', ties: 'hilos', groups: 'grupos', team: 'equipo' };
       const per = {}; head.docs.forEach(d => { const c = d.path.startsWith('data/users/') ? 'tus cosas del escritorio' : NAMES[d.path.split('/')[0]] || d.path.split('/')[0]; per[c] = (per[c] || 0) + 1; });
       const bytes = head.assets.reduce((a, x) => a + x.size, 0);
       let existing = 0;

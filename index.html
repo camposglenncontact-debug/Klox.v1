@@ -2088,6 +2088,129 @@ body.tone-oscuro .tl{--tl-side:rgba(var(--glass-rgb),.32)}
 .tk-sub.stuck{margin:0 -4px;padding-left:8px;padding-right:8px}
 .tk-sub.sm.stuck{margin:0 -5px;padding-left:7px;padding-right:7px}
 
+/* ======================= v39: diagrama de flujo ======================= */
+.main[data-type="flow"] .kb{display:none!important}
+.main[data-type="flow"] .board{overflow:hidden}
+.fl{position:relative;flex:1 0 100%;align-self:stretch;min-width:0;min-height:0;display:flex;gap:12px;--fl-base:rgb(var(--glass-rgb))}
+.fl-stage{flex:1 1 0;min-width:0}
+.fl-layer{position:absolute;left:0;top:0}
+.fl-lines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.fl-sh{display:block;overflow:visible;--fill:color-mix(in srgb,var(--c) 20%,var(--fl-base,rgb(var(--glass-rgb))));--line:color-mix(in srgb,var(--c) 80%,var(--fg))}
+.fl-sh .a{fill:var(--fill);stroke:var(--line);stroke-width:2;stroke-linejoin:round}
+.fl-sh .b{fill:none;stroke:var(--line);stroke-width:1.8}
+.fl-sh .f{fill:var(--line)}
+.fl-sh.k-zone .a,.k-zone .fl-sh .a{fill:color-mix(in srgb,var(--c) 9%,transparent);stroke-dasharray:8 7;stroke-width:1.8}
+.fl-n{position:absolute;box-sizing:border-box;color:var(--fg);user-select:none;-webkit-user-select:none;cursor:grab}
+.fl-n>.fl-sh{position:absolute;left:0;top:0}
+.fl-stage.ro .fl-n{cursor:pointer}
+.fl-n.sel::before{content:"";position:absolute;inset:-6px;border:1.5px solid var(--accent);border-radius:10px;pointer-events:none}
+.fl-n.k-zone.sel::before{inset:-5px;border-radius:22px}
+.fl-n.target::before{content:"";position:absolute;inset:-7px;border:3px solid var(--accent);border-radius:12px;pointer-events:none}
+.fl-tb{position:absolute;display:flex;align-items:center;justify-content:center;min-width:0}
+.fl-tx{max-width:100%;max-height:100%;overflow:hidden;text-align:center;font:600 14px/1.28 var(--font-body);white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:balance}
+.fl-tx.none{color:var(--fg-soft);font-weight:500}
+.k-ref .fl-tx{font-size:17px}
+.k-user .fl-tb{align-items:flex-start}
+.k-zone .fl-tb{align-items:flex-start;justify-content:flex-start}
+.k-zone .fl-tx{font-size:13.5px;text-align:left;color:var(--fg-soft)}
+.k-note .fl-tb{align-items:flex-start;justify-content:flex-start}
+.k-note .fl-tx{font-weight:500;font-size:13.5px;text-align:left}
+.fl-ta{display:block;width:100%;max-height:100%;box-sizing:border-box;border:0;padding:0;margin:0;background:none;color:inherit;font:600 14px/1.28 var(--font-body);text-align:center;resize:none;outline:none;overflow:hidden;cursor:text;user-select:text;-webkit-user-select:text}
+.fl-ta::placeholder{color:var(--fg-faint);font-weight:500}
+.k-ref .fl-ta{font-size:17px}
+.k-zone .fl-ta,.k-note .fl-ta{text-align:left;font-size:13.5px}
+.fl-e{fill:none;stroke:color-mix(in srgb,var(--fg) 66%,transparent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fl-e.async{stroke-dasharray:7 7}
+.fl-e.rel{stroke-dasharray:.1 6;stroke-width:2.6}
+.fl-hd{fill:color-mix(in srgb,var(--fg) 78%,transparent)}
+.fl-e.sel{stroke:var(--accent);stroke-width:3}
+.fl-e.tmp{stroke:var(--accent)}
+.fl-hd.sel,.fl-hd.tmp{fill:var(--accent)}
+.fl-g{fill:none;stroke:var(--accent);stroke-width:calc(1.2 / var(--z,1));stroke-dasharray:4 4}
+.fl-lb{position:absolute;translate:-50% -50%;max-width:180px;padding:2px 8px;border-radius:8px;background:var(--fl-base);color:var(--fg);font:600 12.5px/1.35 var(--font-body);text-align:center;width:max-content;overflow-wrap:anywhere;cursor:pointer;border:1px solid var(--edge-low)}
+.fl-lb.sel{border-color:var(--accent)}
+.fl-lb.editing{border-color:var(--accent);z-index:3}
+.fl-lb input{width:130px;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:center;outline:none}
+.fl-h{position:absolute;box-sizing:border-box;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--accent);cursor:crosshair;translate:calc(var(--dx) * 20px / var(--z,1)) calc(var(--dy) * 20px / var(--z,1));scale:calc(1 / var(--z,1));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)}
+.fl-h::before,.fl-h::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:1.8px;background:#fff;translate:-50% -50%;border-radius:1px}
+.fl-h::after{rotate:90deg}
+.fl-hint{position:absolute;z-index:6;left:50%;top:12px;translate:-50% 0;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);box-sizing:border-box;padding:6px 8px 6px 14px;border-radius:14px;border:1px solid var(--edge-low);background:rgba(var(--glass-rgb),.94);color:var(--fg);font:600 13px/1.3 var(--font-body);box-shadow:0 10px 28px rgba(0,0,0,.16);cursor:default}
+.fl-hint[hidden],.fl-show[hidden],.fl-empty[hidden]{display:none}
+.fl-hint .fl-mini{width:38px;height:26px;flex:none}
+.fl-show{position:absolute;z-index:5;left:12px;top:12px;height:38px;padding:0 16px;border-radius:13px;border:1px solid var(--edge-low);background:rgba(var(--glass-rgb),.92);color:var(--fg);font:600 13.5px var(--font-body);box-shadow:0 10px 28px rgba(0,0,0,.16);cursor:pointer}
+.fl-show:hover{background:rgb(var(--glass-rgb))}
+.fl-empty{position:absolute;z-index:3;left:50%;top:50%;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:6px;width:min(480px,calc(100% - 32px));max-height:calc(100% - 24px);overflow-y:auto;text-align:center;color:var(--fg-soft);font:400 13.5px/1.45 var(--font-body);cursor:default}
+.fl-empty>b{font-size:17px;color:var(--fg)}
+.fl-exs{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:12px}
+.fl-ex{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px 12px;border-radius:16px;border:1px solid var(--card-edge,var(--edge-low));background:rgba(var(--glass-rgb),.86);color:var(--fg);text-align:left;cursor:pointer;box-shadow:var(--shadow-card)}
+.fl-ex:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.fl-ex:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fl-ex>b{font:600 14px var(--font-body);margin-top:8px}
+.fl-ex small{font:400 12.5px/1.4 var(--font-body);color:var(--fg-soft)}
+.fl-exa{display:block;width:100%;border-radius:10px;background:var(--field);overflow:hidden}
+.fl-th{display:block}
+.fl-th .a,.fl-th .b,.fl-th .fl-e{vector-effect:non-scaling-stroke;stroke-width:1.2}
+.fl-th .fl-e.async,.fl-th .k-zone .a{stroke-dasharray:3 3}
+.fl-th .fl-e.rel{stroke-dasharray:.1 3;stroke-width:1.4}
+/* lista de figuras */
+.fl-side{width:304px;flex:none;min-height:0;display:flex;flex-direction:column;border-radius:18px;background:var(--card);border:1px solid var(--card-edge);box-shadow:var(--shadow-card);overflow:hidden}
+.fl.noside .fl-side{display:none}
+.fl-sh-h{display:flex;align-items:center;gap:6px;padding:10px 8px 8px 10px}
+.fl-sh-h h2{flex:1;margin:0 0 0 4px;font:600 14px var(--font-body)}
+.fl-tabs{flex:1;min-width:0}
+.fl-tabs button{flex:1 1 auto;white-space:nowrap;padding-inline:9px}
+.fl-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 10px}
+.fl-cap{margin:10px 6px 4px;font:600 12px var(--font-body);color:var(--fg-soft)}
+.fl-cap:first-child{margin-top:2px}
+.fl-none{margin:4px 6px;color:var(--fg-soft);font:400 13px/1.45 var(--font-body)}
+.fl-row{border-radius:12px}
+.fl-row.on{background:var(--field)}
+.fl-row.use{box-shadow:inset 0 0 0 2px var(--accent)}
+.fl-rh{display:flex;align-items:flex-start}
+.fl-add{flex:1;min-width:0;display:flex;align-items:flex-start;gap:11px;padding:8px 2px 8px 8px;border:0;border-radius:12px;background:none;color:var(--fg);text-align:left;font:inherit;touch-action:pan-y}
+button.fl-add{cursor:grab}
+.fl-row[data-k="flow"] button.fl-add,.fl-row[data-k="async"] button.fl-add,.fl-row[data-k="both"] button.fl-add,.fl-row[data-k="rel"] button.fl-add{cursor:pointer}
+button.fl-add:hover{background:var(--field)}
+.fl-add:focus-visible,.fl-q:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.fl-ic{flex:none;width:46px;height:34px;display:grid;place-items:center}
+.fl-mini{display:block;width:46px;height:32px;overflow:visible}
+.fl-mini .a,.fl-mini .b{vector-effect:non-scaling-stroke;stroke-width:1.6}
+.fl-mini.k-zone .a{stroke-dasharray:4 3}
+.fl-mini .ln{fill:none;stroke:var(--fg);stroke-opacity:.7;stroke-width:2.2;stroke-linecap:round}
+.fl-mini .ln.async{stroke-dasharray:5 5}
+.fl-mini .ln.rel{stroke-dasharray:.1 5;stroke-width:2.8}
+.fl-mini .hd{fill:var(--fg);fill-opacity:.8}
+.fl-rt{min-width:0;display:flex;flex-direction:column;gap:1px}
+.fl-rt b{font:600 13.5px/1.3 var(--font-body)}
+.fl-rt small{font:400 12.5px/1.38 var(--font-body);color:var(--fg-soft)}
+.fl-q{flex:none;width:30px;height:34px;margin-top:4px;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--fg-soft);cursor:pointer}
+.fl-q:hover{background:var(--field);color:var(--fg)}
+.fl-q svg{width:16px;height:16px;transition:rotate .16s ease-out}
+.fl-q[aria-expanded="true"] svg{rotate:180deg}
+.fl-more{padding:0 12px 11px 65px;font:400 12.5px/1.42 var(--font-body);color:var(--fg)}
+.fl-more p{margin:0}
+.fl-more p+p{margin-top:5px}
+.fl-more b{font-weight:600}
+.fl-ghost{position:fixed;z-index:90;pointer-events:none;translate:-50% -50%;opacity:.9}
+body.fl-dragging,body.fl-dragging *{cursor:grabbing!important}
+/* elegir figura */
+.fl-pick{width:min(452px,calc(100vw - 16px));box-sizing:border-box;max-height:calc(100vh - 16px);overflow-y:auto;padding:10px}
+.fl-pt{display:block;margin:2px 6px 4px;font:600 12px var(--font-body);color:var(--fg-soft)}
+.fl-pg{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.fl-pg+.fl-pt{margin-top:10px}
+.menu.fl-pick .fl-pg button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0;width:auto;height:auto;padding:8px 2px 7px;border-radius:10px;text-align:center;white-space:normal;font:500 11.5px/1.2 var(--font-body)}
+.menu.fl-pick .fl-pg .fl-mini{width:40px;height:28px}
+@media (prefers-reduced-motion: reduce){ .fl-q svg{transition:none} }
+@media (max-width:720px){
+  .fl-side{position:absolute;z-index:8;left:0;right:0;bottom:0;width:auto;height:min(62%,440px);background:rgba(var(--glass-rgb),.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 -12px 34px rgba(0,0,0,.24)}
+  .fl-q{width:40px;height:40px;margin-top:1px}
+  .fl-show{top:auto;bottom:12px}
+  .fl-h{width:24px;height:24px;margin:-12px 0 0 -12px}
+  .fl-exs{gap:8px}
+  .fl-ex{padding:8px 10px 10px}
+  .fl-pg{grid-template-columns:repeat(4,1fr)}
+}
+
 /* web propia: desk name, role and Compartir in the top bar */
 .deskbar .db-l{display:flex;align-items:center;gap:8px;min-width:0}
 .db-desk{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:min(42vw,340px);height:26px;margin-left:-8px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:var(--fg);font:600 13px var(--font-body);cursor:pointer}
@@ -2535,6 +2658,7 @@ function render(){
   if(type==='venn'){ renderVenn(board,b); return; }
   if(type==='tasks'){ renderTasks(board,b); return; }
   if(type==='style'){ renderStyle(board,b); return; }
+  if(type==='flow'){ renderFlow(board,b); return; }
   renderKanban(board,b);
 }
 function renderKanban(board,blk){
@@ -3189,6 +3313,7 @@ function fillWidget(el,n){
   }
   else if(blocks.some(x=>x.type==='style'&&styDoc(x.id).scales.length)) body.append(stylePreview(blocks.find(x=>x.type==='style'&&styDoc(x.id).scales.length)));
   else if(blocks.some(x=>x.type==='canvas'&&cvCount(x.id))) body.append(canvasPreview(blocks.find(x=>x.type==='canvas'&&cvCount(x.id))));
+  else if(blocks.some(x=>x.type==='flow'&&flCount(x.id))) body.append(flowPreview(blocks.find(x=>x.type==='flow'&&flCount(x.id))));
   else if(blocks.some(x=>x.type==='venn'&&vnCount(x.id))) body.append(vennPreview(blocks.find(x=>x.type==='venn'&&vnCount(x.id))));
   else if(blocks.some(x=>x.type==='metrics')) body.append(metricsPreview(blocks.find(x=>x.type==='metrics')));
   else if(blocks.some(x=>x.type==='sheet'&&sheetCount(x.id))) body.append(sheetPreview(blocks.find(x=>x.type==='sheet'&&sheetCount(x.id))));
@@ -3364,13 +3489,14 @@ async function deleteBlockData(b){
   if(S.canvas[b.id]) await S.db.collection('canvas').doc(b.id).delete();
   if(S.venns[b.id]) await S.db.collection('venns').doc(b.id).delete();
   if(S.styles[b.id]) await S.db.collection('styles').doc(b.id).delete();
+  if(S.flows[b.id]) await S.db.collection('flows').doc(b.id).delete();
   if(!b.virtual) await S.db.collection('blocks').doc(b.id).delete();
 }
 function evCountText(b){ const n=S.events.filter(e=>e.blockId===b.id).length; return n?` y ${n} ${n===1?'tarea':'tareas'}`:''; }
 function countText(b){ const n=S.allTickets.filter(t=>blockOf(t)===b.id).length; const W=words(b); return n?` y ${n} ${n===1?W.one:W.many}`:''; }
 function deleteBlock(b,origin){
   confirmDanger({title:'¿Eliminar este bloque?',okText:'Eliminar bloque',
-    text:`Se borrará “${b.title||'Sin nombre'}”${b.type==='kanban'?countText(b):b.type==='notepad'&&(b.text||'').trim()?' con todo su texto':b.type==='calendar'?evCountText(b):b.type==='tasks'?'. Las tareas no se borran: siguen en su calendario':b.type==='sheet'&&sheetCount(b.id)?' con todas sus celdas':(b.type==='canvas'&&cvCount(b.id))||(b.type==='venn'&&vnCount(b.id))||(b.type==='style'&&styCount(b.id))?' con todo lo que tiene':''}. No se puede deshacer.`,
+    text:`Se borrará “${b.title||'Sin nombre'}”${b.type==='kanban'?countText(b):b.type==='notepad'&&(b.text||'').trim()?' con todo su texto':b.type==='calendar'?evCountText(b):b.type==='tasks'?'. Las tareas no se borran: siguen en su calendario':b.type==='sheet'&&sheetCount(b.id)?' con todas sus celdas':(b.type==='canvas'&&cvCount(b.id))||(b.type==='venn'&&vnCount(b.id))||(b.type==='style'&&styCount(b.id))||(b.type==='flow'&&flCount(b.id))?' con todo lo que tiene':''}. No se puede deshacer.`,
     run:async()=>{ try{ flushNotepad(); await deleteBlockData(b); S.blockId=null; render(); }catch(e){ handleWriteError(e); } }},origin);
 }
 function deleteNote(n,origin){
@@ -3443,6 +3569,7 @@ function noteSummary(n){
   if(bs.some(b=>b.type==='metrics')){ const x=myMx(); if(x){ const W=mxWork(x.u); return {t:W.total?`Métricas · llevas ${W.pct}% de tus tareas, desempeño ${x.score} de 100`:`Métricas · tu desempeño ${x.score} de 100`}; } }
   const sgb=bs.find(b=>b.type==='style'); if(sgb){ const k=styCount(sgb.id); return {t:`Guía de estilo · ${k} ${k===1?'referencia':'referencias'}`}; }
   const cb=bs.find(b=>b.type==='canvas'&&cvCount(b.id)); if(cb){ const k=cvItems(cb.id).filter(i=>i.t!=='line').length; return {t:`Canvas · ${k} ${k===1?'elemento':'elementos'}`}; }
+  const fb=bs.find(b=>b.type==='flow'&&flCount(b.id)); if(fb){ const k=flCount(fb.id); return {t:`Diagrama de flujo · ${k} ${k===1?'figura':'figuras'}`}; }
   const vb=bs.find(b=>b.type==='venn'&&vnCount(b.id)); if(vb){ const D=vnDoc(vb.id); return {t:`Venn · ${D.sets.map(x=>x.label).join(', ')} · ${D.items.length} ${D.items.length===1?'cosa':'cosas'}`}; }
   const sb=bs.find(b=>b.type==='sheet'); if(sb){ const k=sheetCount(sb.id); if(k) return {t:`Hoja · ${k} ${k===1?'celda':'celdas'} con datos`}; }
   const np=bs.find(b=>b.type==='notepad'&&(b.text||'').trim());
@@ -8334,6 +8461,466 @@ function stylePreview(b){
   return h('span',{class:'w-cv'},svgEl(`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true">${g}</svg>`));
 }
 
+
+/* ---------- bloque Diagrama de flujo: figuras de proceso y de arquitectura de software, y qué significa cada una ---------- */
+S.flows=S.flows||{};
+const FLS=makeDocStore('flows','flows');
+const FL_COL=[{n:'Azul',v:'#4a8ff0'},{n:'Verde',v:'#2fa96b'},{n:'Ámbar',v:'#e39a14'},{n:'Morado',v:'#8f66e8'},{n:'Turquesa',v:'#149fb0'},{n:'Rosa',v:'#e2588f'},{n:'Gris',v:'#7d8590'}];
+/* n = nombre, d = para qué es, ej = ejemplo, tip = consejo, c = color de inicio */
+const FL_KINDS={
+  start:{g:'flow',n:'Inicio o fin',d:'Marca dónde empieza y dónde termina todo.',ej:'El jugador toca “Jugar”.',tip:'Pon un solo inicio. Finales puede haber varios.',w:176,h:60,c:1},
+  proc:{g:'flow',n:'Proceso',d:'Un paso: algo que el sistema hace.',ej:'Guardar la partida.',tip:'Empieza con un verbo y pon una sola acción por figura.',w:176,h:72,c:0},
+  dec:{g:'flow',n:'Decisión',d:'Una pregunta. El camino cambia según la respuesta.',ej:'¿Hay internet?',tip:'De aquí salen dos flechas o más. Escribe la respuesta en cada una: Sí, No.',w:176,h:112,c:2},
+  io:{g:'flow',n:'Entrada o salida',d:'Datos que alguien escribe o que se muestran en pantalla.',ej:'Pedir correo y contraseña.',tip:'Si el sistema hace algo con esos datos, eso va aparte, en un Proceso.',w:190,h:72,c:3},
+  sub:{g:'flow',n:'Subproceso',d:'Un paso grande que tiene su propio diagrama.',ej:'Iniciar sesión.',tip:'Úsalo para que un diagrama no crezca demasiado.',w:184,h:72,c:0},
+  doc:{g:'flow',n:'Documento',d:'Un archivo o reporte que se crea o se lee.',ej:'Reporte de errores en PDF.',tip:'Si se guardan muchos archivos juntos, usa Archivos, en Sistema.',w:170,h:84,c:3},
+  man:{g:'flow',n:'Paso manual',d:'Algo que hace una persona, no el sistema.',ej:'Revisar el bug a mano.',tip:'Escribe quién lo hace.',w:184,h:72,c:5},
+  wait:{g:'flow',n:'Espera',d:'El flujo se detiene un tiempo o hasta que pase algo.',ej:'Esperar 5 segundos y volver a intentar.',tip:'Escribe cuánto espera o qué está esperando.',w:170,h:72,c:2},
+  ref:{g:'flow',n:'Conector',d:'Salta a otra parte del diagrama sin cruzar flechas.',ej:'Un círculo “A” aquí y otro “A” donde continúa.',tip:'Pon la misma letra en los dos lados.',w:60,h:60,c:6},
+  user:{g:'sys',n:'Persona',d:'Quien usa el sistema.',ej:'Jugador, tester o administrador.',tip:'Si hacen cosas distintas, pon una figura para cada tipo de persona.',w:120,h:112,c:5},
+  app:{g:'sys',n:'Aplicación',d:'Lo que la persona ve y toca: un juego, una app o una página.',ej:'El juego en Android.',tip:'Pon una por cada lugar donde se usa: celular, web, consola.',w:176,h:92,c:0},
+  api:{g:'sys',n:'API',d:'La puerta por donde otros programas piden cosas.',ej:'API de partidas.',tip:'Las aplicaciones hablan con la API, no directo con la base de datos.',w:176,h:80,c:3},
+  svc:{g:'sys',n:'Servicio',d:'Un programa del servidor que se encarga de una sola cosa.',ej:'Servicio de logros.',tip:'Ponle el nombre de lo que resuelve, no el de la tecnología.',w:184,h:80,c:3},
+  db:{g:'sys',n:'Base de datos',d:'Donde se guarda la información para siempre.',ej:'Usuarios, partidas y puntajes.',tip:'Escribe qué guarda. La marca (Firestore, MySQL) va entre paréntesis.',w:150,h:104,c:4},
+  cache:{g:'sys',n:'Caché',d:'Copia rápida de lo que más se pide, para no ir siempre a la base de datos.',ej:'La tabla de los 100 mejores puntajes.',tip:'Lo que hay aquí se puede borrar sin perder nada.',w:170,h:72,c:4},
+  queue:{g:'sys',n:'Cola',d:'Fila de pendientes: uno los deja y otro los atiende cuando puede.',ej:'Correos por enviar.',tip:'Llega con una flecha de Aviso, porque nadie se queda esperando.',w:184,h:68,c:4},
+  file:{g:'sys',n:'Archivos',d:'Donde viven las imágenes, los videos y otros archivos.',ej:'Capturas de los bugs.',tip:'En la base de datos solo se guarda cuál archivo es, no el archivo.',w:160,h:92,c:4},
+  ext:{g:'sys',n:'Servicio externo',d:'Algo que hizo otra empresa y que ustedes usan.',ej:'Entrar con Google, pagos o Steam.',tip:'Piensa qué pasa en tu sistema si deja de funcionar.',w:190,h:112,c:6},
+  zone:{g:'more',n:'Zona',d:'Encierra lo que vive en el mismo lugar o es del mismo equipo.',ej:'Servidor, o Celular del jugador.',tip:'Lo que pongas adentro se mueve junto con la zona.',w:420,h:300,c:6},
+  note:{g:'more',n:'Nota',d:'Un comentario para aclarar algo. No es parte del flujo.',ej:'Esto solo pasa la primera vez.',tip:'Únela a su figura con una flecha de Relación.',w:180,h:84,c:2}};
+const FL_EDGES={
+  flow:{n:'Flujo',d:'Qué sigue después. En un sistema: quién le pide algo a quién y espera la respuesta.',ej:'El juego le pide la partida a la API.',tip:'Es la flecha normal. Si dudas, usa esta.'},
+  async:{n:'Aviso',d:'Manda un mensaje y sigue con lo suyo, sin esperar respuesta.',ej:'Dejar un correo en la cola.',tip:'Casi siempre llega a una Cola o sale de ella.'},
+  both:{n:'Ida y vuelta',d:'Los dos lados se mandan datos todo el tiempo.',ej:'Una partida en línea entre el juego y el servidor.',tip:'Para una pregunta con su respuesta basta con Flujo.'},
+  rel:{n:'Relación',d:'Van juntos, pero ninguno sigue al otro.',ej:'Una nota unida a la figura que explica.',tip:'No lleva punta porque no indica un orden.'}};
+const FL_TABS=[['flow','Pasos'],['sys','Sistema'],['more','Flechas y más']];
+const FL={bid:null,el:null,nodes:new Map(),labs:new Map(),sel:new Set(),edit:null,view:{x:0,y:0,z:1},drag:null,pins:new Map(),link:null,tab:'flow',open:null,selSig:''};
+const flRO=()=>S.canWrite===false||!S.db;
+const flPhone=()=>innerWidth<=720;
+const flName=(n)=>FL_KINDS[n.k].n;
+
+/* outline of each figure at its real size: p = body, q = second body, x = inner lines, f = solid marks, i = room for the text [top,right,bottom,left], a = where arrows touch when it is not the middle of the side */
+const FL_SH=new Map();
+function flShape(k,w,h){
+  const key=k+'|'+w+'|'+h; let s=FL_SH.get(key); if(s) return s;
+  const R=(x,y,W,H,r)=>`M${x+r} ${y}H${x+W-r}Q${x+W} ${y} ${x+W} ${y+r}V${y+H-r}Q${x+W} ${y+H} ${x+W-r} ${y+H}H${x+r}Q${x} ${y+H} ${x} ${y+H-r}V${y+r}Q${x} ${y} ${x+r} ${y}Z`, dot=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+  if(k==='start'){ const r=Math.min(w,h)/2; s={p:R(0,0,w,h,r).replace(/Q[^A-Z]+/g,m=>{ const [,,x,y]=m.slice(1).trim().split(/\s+/); return `A${r} ${r} 0 0 1 ${x} ${y}`; }),i:[6,r*.6,6,r*.6]}; }
+  else if(k==='dec') s={p:`M${w/2} 0L${w} ${h/2}L${w/2} ${h}L0 ${h/2}Z`,i:[h*.22,w*.2,h*.22,w*.2]};
+  else if(k==='io'){ const t=Math.min(w*.14,24); s={p:`M${t} 0H${w}L${w-t} ${h}H0Z`,i:[6,t+4,6,t+4],a:{l:[t/2,h/2],r:[w-t/2,h/2]}}; }
+  else if(k==='man'){ const t=Math.min(w*.13,22); s={p:`M0 0H${w}L${w-t} ${h}H${t}Z`,i:[6,t+4,6,t+4],a:{l:[t/2,h/2],r:[w-t/2,h/2]}}; }
+  else if(k==='sub') s={p:R(0,0,w,h,8),x:`M12 0V${h}M${w-12} 0V${h}`,i:[6,18,6,18]};
+  else if(k==='doc'){ const b=Math.min(h*.16,14); s={p:`M0 8Q0 0 8 0H${w-8}Q${w} 0 ${w} 8V${h-b}C${w*.72} ${h-b*2.6} ${w*.3} ${h+b*1.5} 0 ${h-b*.5}Z`,i:[6,10,b*1.5+2,10],a:{b:[w/2,h-b*.72]}}; }
+  else if(k==='wait'){ const r=Math.min(h/2,w/2); s={p:`M8 0H${w-r}A${r} ${h/2} 0 0 1 ${w-r} ${h}H8Q0 ${h} 0 ${h-8}V8Q0 0 8 0Z`,i:[6,r*.55,6,12]}; }
+  else if(k==='ref') s={p:`M0 ${h/2}A${w/2} ${h/2} 0 1 1 ${w} ${h/2}A${w/2} ${h/2} 0 1 1 0 ${h/2}Z`,i:[h*.14,w*.12,h*.14,w*.12]};
+  else if(k==='user'){ const H=Math.max(30,h-34), c=w/2, r=H*.25, sw=Math.min(w/2,H*.52), y0=H*.6; s={p:dot(c,r,r)+`M${c-sw} ${H}C${c-sw} ${H*.72} ${c-sw*.62} ${y0} ${c} ${y0}S${c+sw} ${H*.72} ${c+sw} ${H}Z`,i:[H+5,0,0,0],a:{l:[c-sw-2,h/2],r:[c+sw+2,h/2]}}; }
+  else if(k==='app') s={p:R(0,0,w,h,10),x:`M0 20H${w}`,f:dot(12,10,2.6)+dot(22,10,2.6)+dot(32,10,2.6),i:[24,10,6,10]};
+  else if(k==='api'){ const t=Math.min(h*.32,w*.2); s={p:`M${t} 0H${w-t}L${w} ${h/2}L${w-t} ${h}H${t}L0 ${h/2}Z`,i:[6,t*.8,6,t*.8]}; }
+  else if(k==='svc') s={p:R(9,0,w-9,h,8),q:R(0,h/2-20,18,11,2)+R(0,h/2+9,18,11,2),i:[6,10,6,24],a:{l:[9,h/2]}};
+  else if(k==='db'){ const r=Math.min(h*.14,15); s={p:`M0 ${r}A${w/2} ${r} 0 0 1 ${w} ${r}V${h-r}A${w/2} ${r} 0 0 1 0 ${h-r}Z`,x:`M0 ${r}A${w/2} ${r} 0 0 0 ${w} ${r}`,i:[r*2+2,8,r*.7,8]}; }
+  else if(k==='cache'){ const m=h/2; s={p:R(0,0,w,h,10),f:`M21 ${m-15}L11 ${m+3}H18L15 ${m+15}L27 ${m-4}H19.5Z`,i:[6,10,6,34]}; }
+  else if(k==='queue'){ const r=Math.min(w*.09,14); s={p:`M${r} 0H${w-r}A${r} ${h/2} 0 0 1 ${w-r} ${h}H${r}A${r} ${h/2} 0 0 1 ${r} 0Z`,x:`M${w-r} 0A${r} ${h/2} 0 0 0 ${w-r} ${h}`,i:[6,r*2+4,6,r+4]}; }
+  else if(k==='file'){ const t=w*.36; s={p:`M0 8Q0 0 8 0H${t-4}Q${t} 0 ${t+4} 5L${t+10} 13H${w-8}Q${w} 13 ${w} 21V${h-8}Q${w} ${h} ${w-8} ${h}H8Q0 ${h} 0 ${h-8}Z`,i:[18,10,6,10],a:{t:[w/2,13]}}; }
+  else if(k==='ext'){ const X=v=>+(v*w/100).toFixed(2), Y=v=>+(v*h/64).toFixed(2), C=(...a)=>'C'+a.map((v,i)=>i%2?Y(v):X(v)).join(' ');
+    s={p:`M${X(24)} ${Y(64)}${C(9,64,0,54,0,43,0,32,7,24,17,23,20,9,32,0,46,0,59,0,69,7,73,18,88,17,100,28,100,42,100,55,90,64,77,64)}Z`,i:[h*.3,w*.12,h*.1,w*.1],a:{l:[X(3),h/2],r:[X(98),h/2]}}; }
+  else if(k==='zone') s={p:R(0,0,w,h,18),i:[10,16,0,16]};
+  else if(k==='note') s={p:`M0 0H${w-16}L${w} 16V${h}H0Z`,x:`M${w-16} 0V16H${w}`,i:[8,16,8,12]};
+  else s={p:R(0,0,w,h,10),i:[6,10,6,10]};
+  if(FL_SH.size>1500) FL_SH.clear();
+  FL_SH.set(key,s); return s;
+}
+const flPaths=s=>`<path class="a" d="${s.p}"/>${s.q?`<path class="a" d="${s.q}"/>`:''}${s.x?`<path class="b" d="${s.x}"/>`:''}${s.f?`<path class="f" d="${s.f}"/>`:''}`;
+const flSvg=(k,w,h)=>`<svg class="fl-sh" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${flPaths(flShape(k,w,h))}</svg>`;
+/* small drawing of a figure or an arrow for the list */
+function flMini(k){
+  if(FL_EDGES[k]){ const a='M34 9l8 6-8 6z', b='M10 9l-8 6 8 6z';
+    return svgEl(`<svg class="fl-mini" viewBox="0 0 44 30" aria-hidden="true"><path class="ln ${k}" d="M${k==='both'?9:3} 15H${k==='rel'?41:35}"/>${k==='rel'?'':`<path class="hd" d="${a}"/>`}${k==='both'?`<path class="hd" d="${b}"/>`:''}</svg>`); }
+  const K=FL_KINDS[k], w=k==='zone'?120:K.w, h=k==='zone'?80:K.h;
+  const e=svgEl(`<svg class="fl-mini fl-sh k-${k}" viewBox="-3 -3 ${w+6} ${h+6}" aria-hidden="true">${flPaths(flShape(k,w,h))}</svg>`); e.style.setProperty('--c',FL_COL[K.c].v); return e;
+}
+
+function flDoc(bid){
+  const d=FLS.get(bid), ok=v=>v&&typeof v==='object', num=(v,x)=>typeof v==='number'&&isFinite(v)?v:x;
+  const nodes=Object.entries(d.nodes||{}).filter(([,v])=>ok(v)&&FL_KINDS[v.k]).map(([id,v])=>{ const K=FL_KINDS[v.k];
+    return {id,k:v.k,x:num(v.x,0),y:num(v.y,0),w:Math.max(40,num(v.w,K.w)),h:Math.max(40,num(v.h,K.h)),text:typeof v.text==='string'?v.text:'',c:FL_COL[v.c]?v.c:K.c,z:num(v.z,0)}; })
+    .sort((a,b)=>(b.k==='zone')-(a.k==='zone')||(a.k==='zone'?b.w*b.h-a.w*a.h:0)||a.z-b.z||(a.id<b.id?-1:1));
+  const has=new Set(nodes.map(n=>n.id));
+  const edges=Object.entries(d.edges||{}).filter(([,v])=>ok(v)&&has.has(v.a)&&has.has(v.b)&&v.a!==v.b).map(([id,v])=>({id,a:v.a,b:v.b,k:FL_EDGES[v.k]?v.k:'flow',as:'trbl'.includes(v.as||'-')?v.as:null,text:typeof v.text==='string'?v.text:'',at:num(v.at,0)})).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));
+  return {nodes,edges};
+}
+const flCount=bid=>flDoc(bid).nodes.length;
+const flWrite=p=>FLS.write(FL.bid,p);
+
+/* ---- arrows: right-angle paths that leave and arrive on the sides that give the shortest clean way ---- */
+const FL_DIR={t:[0,-1],r:[1,0],b:[0,1],l:[-1,0]};
+function flAnchor(n,s){ const a=flShape(n.k,n.w,n.h).a?.[s]||(s==='t'?[n.w/2,0]:s==='b'?[n.w/2,n.h]:s==='l'?[0,n.h/2]:[n.w,n.h/2]); return [n.x+a[0],n.y+a[1]]; }
+const flHit=(p,q,n,m)=>Math.max(p[0],q[0])>n.x+m&&Math.min(p[0],q[0])<n.x+n.w-m&&Math.max(p[1],q[1])>n.y+m&&Math.min(p[1],q[1])<n.y+n.h-m;
+function flRoute(A,B,as,obst,used,sib){
+  const G=24, sides=['b','r','l','t']; let best=null, bc=Infinity;
+  const L=Math.min(A.x,B.x)-G, Rr=Math.max(A.x+A.w,B.x+B.w)+G, T=Math.min(A.y,B.y)-G, Bt=Math.max(A.y+A.h,B.y+B.h)+G;
+  for(const s of as?[as]:sides) for(const e of sides){
+    const a0=flAnchor(A,s), b0=flAnchor(B,e), ds=FL_DIR[s], de=FL_DIR[e], face=ds[0]===-de[0]&&ds[1]===-de[1];
+    /* almost in line: slide one end so the arrow is straight instead of having a tiny step */
+    if(face){ const i=ds[0]?1:0; if(Math.abs(a0[i]-b0[i])<=10){ if(B.k==='dec'||B.k==='ref') a0[i]=b0[i]; else b0[i]=a0[i]; } }
+    const a1=[a0[0]+ds[0]*G,a0[1]+ds[1]*G], b1=[b0[0]+de[0]*G,b0[1]+de[1]*G], mx=(a1[0]+b1[0])/2, my=(a1[1]+b1[1])/2;
+    let base=face?0:60; const ua=used.get(A.id+s), ub=used.get(B.id+e);
+    if(ua) base+=ua.in?(A.k==='dec'?160:70):(A.k==='dec'?220:12); if(ub) base+=ub.out?(B.k==='dec'?160:70):4;
+    if(sib&&(sib.a===s||sib.b===s)&&(sib.a===e||sib.b===e)) base+=900;
+    const mids=[[[b1[0],a1[1]]],[[a1[0],b1[1]]],...[mx,L,Rr].map(x=>[[x,a1[1]],[x,b1[1]]]),...[my,T,Bt].map(y=>[[a1[0],y],[b1[0],y]])];
+    for(const m of mids){
+      const pts=[a0,a1,...m,b1,b0], out=[pts[0]]; let c=base, bends=0, bad=0, dir=null;
+      for(let i=1;i<pts.length;i++){ const p=out[out.length-1], q=pts[i], dx=q[0]-p[0], dy=q[1]-p[1]; if(Math.abs(dx)<.5&&Math.abs(dy)<.5) continue;
+        const nd=Math.abs(dx)>=Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'b':'t');
+        if(dir===nd){ out[out.length-1]=q; } else { if(dir){ if(FL_DIR[dir][0]===-FL_DIR[nd][0]&&FL_DIR[dir][1]===-FL_DIR[nd][1]) bad++; else bends++; } out.push(q); }
+        dir=nd; c+=Math.abs(dx)+Math.abs(dy); }
+      c+=bends*48+bad*4000; if(c>=bc) continue;
+      for(let i=1,N=pts.length-1;i<=N&&c<bc;i++){ const p=pts[i-1], q=pts[i]; if((i>1&&flHit(p,q,A,3))||(i<N&&flHit(p,q,B,3))) c+=3000; for(const o of obst) if(o!==A&&o!==B&&flHit(p,q,o,-6)) c+=520; }
+      if(c<bc){ bc=c; best={pts:out,s,e}; }
+    }
+  }
+  return best;
+}
+const FL_RC=new Map();
+function flRoutes(bid,D){
+  const sig=JSON.stringify([D.nodes.map(n=>[n.id,n.k,n.x,n.y,n.w,n.h]),D.edges.map(e=>[e.id,e.a,e.b,e.as,!!e.text])]), c=FL_RC.get(bid); if(c&&c.sig===sig) return c.r;
+  const by=new Map(D.nodes.map(n=>[n.id,n])), obst=D.nodes.filter(n=>n.k!=='zone'), used=new Map(), sibs=new Map(), r=new Map();
+  const mark=(k,w)=>{ const u=used.get(k)||{}; u[w]=true; used.set(k,u); };
+  for(const e of D.edges){ const A=by.get(e.a), B=by.get(e.b), pk=[e.a,e.b].sort().join(' '), R=flRoute(A,B,e.as,obst,used,sibs.get(pk)); if(!R) continue;
+    mark(A.id+R.s,'out'); mark(B.id+R.e,'in'); sibs.set(pk,{a:R.s,b:R.e});
+    /* the text sits on the longest stretch; for a decision, on the way out, next to the question */
+    const P=R.pts; let bi=1, bl=-1; for(let i=1;i<P.length;i++){ let l=Math.abs(P[i][0]-P[i-1][0])+Math.abs(P[i][1]-P[i-1][1]); if(A.k==='dec'&&i===1&&l>=34) l+=1e5; if(l>bl){ bl=l; bi=i; } }
+    R.lab=[(P[bi][0]+P[bi-1][0])/2,(P[bi][1]+P[bi-1][1])/2]; r.set(e.id,R); }
+  FL_RC.set(bid,{sig,r}); return r;
+}
+const flF=v=>+v.toFixed(1);
+/* polyline with round corners; the line stops a little before the tip so it never shows through the arrowhead */
+function flPath(P,k){
+  const cut=(p,q,d)=>{ const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1; return [p[0]+(q[0]-p[0])*d/l,p[1]+(q[1]-p[1])*d/l]; };
+  const Q=P.map(p=>[...p]), n=Q.length; if(k!=='rel') Q[n-1]=cut(P[n-1],P[n-2],9); if(k==='both') Q[0]=cut(P[0],P[1],9);
+  let d=`M${flF(Q[0][0])} ${flF(Q[0][1])}`;
+  for(let i=1;i<n-1;i++){ const a=Q[i-1], c=Q[i], b=Q[i+1], r=Math.min(12,Math.hypot(c[0]-a[0],c[1]-a[1])/2,Math.hypot(b[0]-c[0],b[1]-c[1])/2), p=cut(c,a,r), q=cut(c,b,r); d+=`L${flF(p[0])} ${flF(p[1])}Q${flF(c[0])} ${flF(c[1])} ${flF(q[0])} ${flF(q[1])}`; }
+  return d+`L${flF(Q[n-1][0])} ${flF(Q[n-1][1])}`;
+}
+function flHead(p,q){ const l=Math.hypot(p[0]-q[0],p[1]-q[1])||1, ux=(p[0]-q[0])/l, uy=(p[1]-q[1])/l, tx=p[0]-ux*1.5, ty=p[1]-uy*1.5, bx=tx-ux*11, by=ty-uy*11; return `M${flF(tx)} ${flF(ty)}L${flF(bx-uy*5.5)} ${flF(by+ux*5.5)}L${flF(bx+uy*5.5)} ${flF(by-ux*5.5)}Z`; }
+const flEdgeSvg=(P,k,cls='')=>`<path class="fl-e ${k}${cls}" d="${flPath(P,k)}"/>${k==='rel'?'':`<path class="fl-hd${cls}" d="${flHead(P[P.length-1],P[P.length-2])}"/>`}${k==='both'?`<path class="fl-hd${cls}" d="${flHead(P[0],P[1])}"/>`:''}`;
+
+/* ---- view ---- */
+function flApplyView(){ const v=FL.view; FL.world.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.z})`; FL.stage.style.setProperty('--z',v.z); let g=24*v.z; while(g<12) g*=2; while(g>48) g/=2; FL.stage.style.backgroundPosition=`${v.x}px ${v.y}px`; FL.stage.style.backgroundSize=`${g}px ${g}px`; FL.zl.textContent=Math.round(v.z*100)+'%'; }
+function flSaveView(){ clearTimeout(FL.vt); const b=FL.bid; FL.vt=setTimeout(()=>{ if(FL.bid===b) store.set('fl:view:'+b,FL.view); },300); }
+function flToWorld(cx,cy){ const r=FL.stage.getBoundingClientRect(), v=FL.view; return {x:(cx-r.left-v.x)/v.z,y:(cy-r.top-v.y)/v.z}; }
+function flZoomAt(z,cx,cy){ const r=FL.stage.getBoundingClientRect(), v=FL.view; z=Math.max(.15,Math.min(3,z)); const px=cx-r.left, py=cy-r.top; v.x=px-(px-v.x)*z/v.z; v.y=py-(py-v.y)*z/v.z; v.z=z; flApplyView(); flPaintTools(); flSaveView(); }
+function flZoomMid(f){ const r=FL.stage.getBoundingClientRect(); flZoomAt(FL.view.z*f,r.left+r.width/2,r.top+r.height/2); }
+function flFit(){
+  const its=flDoc(FL.bid).nodes, W=FL.stage.clientWidth, H=FL.stage.clientHeight; if(W<80||H<80){ FL.needFit=true; return; } FL.needFit=false;
+  if(!its.length) FL.view={x:W/2,y:H/2,z:1};
+  else { const x0=Math.min(...its.map(i=>i.x)), y0=Math.min(...its.map(i=>i.y)), x1=Math.max(...its.map(i=>i.x+i.w)), y1=Math.max(...its.map(i=>i.y+i.h)), z=Math.max(.15,Math.min(1.1,(W-Math.min(110,W*.12))/(x1-x0||1),(H-Math.min(110,H*.16))/(y1-y0||1)));
+    FL.view={z,x:W/2-(x0+x1)/2*z,y:H/2-(y0+y1)/2*z}; }
+  flApplyView(); flSaveView(); flPaintTools();
+}
+
+/* ---- changes ---- */
+const flSnap=v=>Math.round(v/8)*8;
+const flOver=(a,b,m=10)=>a.x<b.x+b.w+m&&a.x+a.w+m>b.x&&a.y<b.y+b.h+m&&a.y+a.h+m>b.y;
+function flAdd(k,at,opt={}){
+  const K=FL_KINDS[k], id=uid8(), all=flDoc(FL.bid).nodes, n={k,x:flSnap(at.x)-K.w/2,y:flSnap(at.y)-K.h/2,w:K.w,h:K.h,text:opt.text||'',c:K.c,z:Math.max(0,...all.map(i=>i.z))+1,at:Date.now(),by:S.me?.id||null};
+  if(opt.exact||opt.from){ const p=flAlign(n,at.x-K.w/2,at.y-K.h/2,new Set()); n.x=p.x; n.y=p.y; } else if(opt.on) n.x=at.x-K.w/2;
+  if(k!=='zone'&&!opt.exact){ const [dx,dy]=opt.step||[0,1]; for(let i=0;i<30&&all.some(o=>o.k!=='zone'&&flOver(n,o));i++){ n.x+=dx*24; n.y+=dy*24; } }
+  FL.sel=new Set([id]); FL.edit=id; const p={nodes:{[id]:n}}; if(opt.from){ const e=flEdge(opt.from.id,id,opt.from.k||'flow',opt.from.s,k); if(e) p.edges=e; } flWrite(p); flReveal(id); flNear(id); return id;
+}
+/* on a phone, come closer so the text can be read while you write it */
+function flNear(id){ const n=flPhone()&&FL.view.z<.7&&flDoc(FL.bid).nodes.find(x=>x.id===id); if(!n) return; const W=FL.stage.clientWidth, H=FL.stage.clientHeight; FL.view={z:.95,x:W/2-(n.x+n.w/2)*.95,y:H*.36-(n.y+n.h/2)*.95}; flApplyView(); flSaveView(); }
+/* bring a new figure into view if it landed outside */
+function flReveal(id){ const n=flDoc(FL.bid).nodes.find(x=>x.id===id); if(!n) return; const v=FL.view, W=FL.stage.clientWidth, H=FL.stage.clientHeight, m=36, l=n.x*v.z+v.x, t=n.y*v.z+v.y, r=l+n.w*v.z, b=t+n.h*v.z; let dx=0, dy=0;
+  if(r>W-m) dx=W-m-r; if(l+dx<m) dx=m-l; if(b>H-m) dy=H-m-b; if(t+dy<m) dy=m-t; if(dx||dy){ v.x+=dx; v.y+=dy; flApplyView(); flSaveView(); flPaintTools(); } }
+/* the first two arrows that leave a decision are labelled Sí and No */
+function flEdge(a,b,k,as,kindB){
+  const D=flDoc(FL.bid), A=D.nodes.find(n=>n.id===a), B=D.nodes.find(n=>n.id===b); if(!A||a===b) return null;
+  const dup=D.edges.find(e=>e.a===a&&e.b===b); if(dup){ FL.sel=new Set([dup.id]); flPaint(); return null; }
+  const tb=kindB||B?.k; if(k==='flow'&&(A.k==='note'||tb==='note')) k='rel';
+  let text=''; if(A.k==='dec'&&k==='flow'){ const t=D.edges.filter(e=>e.a===a).map(e=>e.text.trim().toLowerCase()); if(!t.length) text='Sí'; else if(t.length===1&&/^s[ií]$/.test(t[0])) text='No'; else if(t.length===1&&t[0]==='no') text='Sí'; }
+  return {[uid8()]:{a,b,k,as:as||null,text,at:Date.now(),by:S.me?.id||null}};
+}
+function flLink(a,b,k='flow',as=null){ const e=flEdge(a,b,k,as); if(!e) return; FL.sel=new Set(Object.keys(e)); flWrite({edges:e}); }
+function flDelete(){ if(!FL.sel.size) return; const D=flDoc(FL.bid), nodes={}, edges={}; D.nodes.forEach(n=>{ if(FL.sel.has(n.id)) nodes[n.id]=null; }); D.edges.forEach(e=>{ if(FL.sel.has(e.id)||FL.sel.has(e.a)||FL.sel.has(e.b)) edges[e.id]=null; });
+  FL.sel.clear(); FL.edit=null; flWrite({...(Object.keys(nodes).length?{nodes}:{}),...(Object.keys(edges).length?{edges}:{})}); }
+/* a zone carries what is inside it */
+function flMoveSet(sel){ const D=flDoc(FL.bid), out=new Set(D.nodes.filter(n=>sel.has(n.id)).map(n=>n.id)); for(const z of D.nodes) if(z.k==='zone'&&out.has(z.id)) for(const n of D.nodes) if(n.id!==z.id&&(n.k!=='zone'||n.w*n.h<z.w*z.h)){ const cx=n.x+n.w/2, cy=n.y+n.h/2; if(cx>z.x&&cx<z.x+z.w&&cy>z.y&&cy<z.y+z.h) out.add(n.id); } return out; }
+function flDuplicate(){ const D=flDoc(FL.bid), mv=flMoveSet(FL.sel), map={}, nodes={}, edges={}; let z=Math.max(0,...D.nodes.map(n=>n.z)); if(!mv.size) return;
+  D.nodes.forEach(n=>{ if(!mv.has(n.id)) return; const id=uid8(), {id:_,...r}=n; map[n.id]=id; nodes[id]={...r,x:n.x+32,y:n.y+32,z:++z,at:Date.now(),by:S.me?.id||null}; });
+  D.edges.forEach(e=>{ if(map[e.a]&&map[e.b]){ const {id:_,...r}=e; edges[uid8()]={...r,a:map[e.a],b:map[e.b]}; } });
+  FL.sel=new Set(Object.values(map)); flWrite({nodes,...(Object.keys(edges).length?{edges}:{})}); }
+/* next figure in a direction, already joined */
+function flNext(id,s,k){ const A=flDoc(FL.bid).nodes.find(n=>n.id===id); if(!A) return; const K=FL_KINDS[k], g=A.k==='dec'||K.g==='sys'?88:64, d=FL_DIR[s], cx=A.x+A.w/2, cy=A.y+A.h/2;
+  flAdd(k,{x:cx+d[0]*(A.w/2+g+K.w/2),y:cy+d[1]*(A.h/2+g+K.h/2)},{from:{id,s},step:d[0]?[0,1]:[1,0]}); }
+/* if the text does not fit, the figure grows */
+function flGrow(id){ const n=flDoc(FL.bid).nodes.find(x=>x.id===id); if(!n||n.k==='zone') return; let hh=n.h, ww=n.w; const fits=()=>{ const t=FL.nodes.get(id)?.el.querySelector('.fl-tx'); return !t||(t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1); };
+  for(let i=0;i<24&&!fits();i++){ hh+=n.k==='dec'?14:10; if(n.k==='dec'||n.k==='ref') ww+=14; FL.pins.set(id,{h:hh,w:ww,x:n.x-(ww-n.w)/2}); flPaint(); }
+  FL.pins.delete(id); if(hh!==n.h) flWrite({nodes:{[id]:{h:hh,w:ww,x:n.x-(ww-n.w)/2}}}); }
+
+/* two ready-made diagrams that also teach how the figures are used */
+const FL_EX={
+  flow:{t:'Pasos de un proceso',d:'Ejemplo: guardar una partida',n:[['a','start',0,0,'El jugador toca Guardar'],['b','proc',0,120,'Juntar los datos de la partida'],['c','dec',0,264,'¿Hay internet?'],['d','proc',0,416,'Subir a la nube'],['e','dec',0,560,'¿Se guardó bien?'],['f','io',0,712,'Mostrar “Partida guardada”'],['g','start',0,832,'Fin'],['h','proc',288,264,'Guardar en el dispositivo'],['i','wait',-288,560,'Esperar 5 segundos']],
+    e:[['a','b'],['b','c'],['c','d','flow','b','Sí'],['c','h','flow','r','No'],['d','e'],['e','f','flow','b','Sí'],['e','i','flow','l','No'],['i','d'],['f','g'],['h','g']]},
+  sys:{t:'Partes de un sistema',d:'Ejemplo: un juego en línea',n:[['z1','zone',0,8,'Celular',{w:240,h:184}],['z2','zone',632,96,'Servidor',{w:800,h:400}],['u','user',0,-288,'Jugador'],['p','app',0,16,'El juego'],['a','api',336,16,'API'],['s','svc',616,16,'Partidas'],['c','cache',904,-32,'Mejores puntajes'],['d','db',904,88,'Usuarios y partidas'],['q','queue',616,216,'Avisos por mandar'],['v','svc',904,216,'Avisos'],['g','ext',336,-288,'Entrar con Google'],['m','ext',1192,216,'Correo'],['n','note',336,184,'El juego nunca habla directo con la base de datos.']],
+    e:[['u','p'],['p','a','flow',null,'Pide datos'],['a','s'],['a','g','flow','t','Revisa la cuenta'],['s','c'],['s','d'],['s','q','async'],['q','v','async'],['v','m'],['n','a','rel']]}};
+function flExample(k){ const X=FL_EX[k], ids={}, nodes={}, edges={}, t=Date.now(), by=S.me?.id||null; X.n.forEach(([a,kd,x,y,text,o],i)=>{ const K=FL_KINDS[kd], w=o?.w||K.w, h=o?.h||K.h; nodes[ids[a]=uid8()]={k:kd,x:x-w/2,y:y-h/2,w,h,text,c:K.c,z:i+1,at:t,by}; });
+  X.e.forEach(([a,b,kd='flow',as=null,text=''],i)=>{ edges[uid8()]={a:ids[a],b:ids[b],k:kd,as,text,at:t+i,by}; }); FL.sel.clear(); FL.tab=k; flWrite({nodes,edges}); flFit(); }
+
+/* ---- drawing ---- */
+function renderFlow(board,b){
+  const ro=flRO();
+  if(!FL.el||FL.bid!==b.id||!board.contains(FL.el)){ FL.bid=b.id; FL.sel.clear(); FL.edit=null; FL.drag=null; FL.link=null; FL.pins.clear(); FL.nodes.clear(); FL.labs.clear(); FL.open=null; FL.selSig=''; FL.tab=store.get('fl:tab:'+b.id,'flow'); flBuild(board,b); }
+  FL.el.classList.toggle('ro',ro); FL.stage.classList.toggle('ro',ro);
+  flPaint();
+}
+function flBuild(board,b){
+  FL.svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); FL.svg.setAttribute('class','fl-lines'); FL.svg.setAttribute('aria-hidden','true');
+  FL.zones=h('div',{class:'fl-layer'}); FL.layer=h('div',{class:'fl-layer'}); FL.lbs=h('div',{class:'fl-layer'}); FL.top=h('div',{class:'fl-layer'});
+  FL.world=h('div',{class:'cv-world'},FL.zones,FL.svg,FL.layer,FL.lbs,FL.top);
+  FL.zl=h('span',{class:'cv-zl','aria-live':'polite'});
+  const zb=(lab,t,fn)=>h('button',{type:'button',class:'cv-tb sm','aria-label':lab,title:lab,onclick:fn},t);
+  const zoom=h('div',{class:'cv-zoom'},zb('Alejar','−',()=>flZoomMid(1/1.25)),FL.zl,zb('Acercar','+',()=>flZoomMid(1.25)),h('button',{type:'button',class:'cv-tb sm wide',title:'Ver todo',onclick:flFit},'Ver todo'));
+  FL.selt=h('div',{class:'cv-selt',role:'toolbar','aria-label':'Opciones de lo seleccionado',hidden:true});
+  /* the bar redraws after each change, so give the keyboard back to the diagram (Escape, Supr and Ctrl+D keep working) */
+  FL.selt.addEventListener('click',()=>{ if(!FL.edit&&!MENU) FL.stage.focus({preventScroll:true}); });
+  FL.band=h('div',{class:'cv-band',hidden:true});
+  FL.hint=h('div',{class:'fl-hint',role:'status',hidden:true});
+  FL.empty=h('div',{class:'fl-empty',hidden:true});
+  FL.showBtn=h('button',{type:'button',class:'fl-show',onclick:()=>flSetSide(true)});
+  FL.stage=h('div',{class:'cv fl-stage',tabindex:'0',role:'application','aria-label':'Diagrama de flujo. Elige una figura de la lista para agregarla, arrastra el fondo para moverte y usa Ctrl con la rueda para acercar.'},FL.world,FL.empty,FL.band,zoom,FL.selt,FL.hint,FL.showBtn);
+  FL.side=h('aside',{class:'fl-side','aria-label':'Figuras y qué significa cada una'}); FL.sideSig='';
+  FL.el=h('div',{class:'fl'},FL.side,FL.stage);
+  FL.sideOn=flPhone()?false:store.get('fl:side',true)!==false;
+  board.replaceChildren(FL.el);
+  const v=store.get('fl:view:'+b.id,null), good=v&&isFinite(v.z)&&isFinite(v.x)&&isFinite(v.y); FL.view=good?v:{x:0,y:0,z:1}; flApplyView(); FL.needFit=!good;
+  FL.rsz?.disconnect(); FL.rsz=new ResizeObserver(()=>{ if(FL.needFit) flFit(); else flPaintTools(); }); FL.rsz.observe(FL.stage);
+  flEvents();
+}
+function flSetSide(on){ FL.sideOn=on; if(!flPhone()) store.set('fl:side',on); flPaint(); (on?FL.side.querySelector('button'):FL.showBtn)?.focus({preventScroll:true}); }
+function flPinned(D){ return FL.pins.size?{nodes:D.nodes.map(n=>FL.pins.has(n.id)?{...n,...FL.pins.get(n.id)}:n),edges:D.edges}:D; }
+function flPaint(){
+  if(!FL.el) return;
+  const ro=flRO(), D0=flDoc(FL.bid), D=flPinned(D0), ids=new Set([...D.nodes,...D.edges].map(i=>i.id));
+  for(const id of [...FL.sel]) if(!ids.has(id)) FL.sel.delete(id);
+  if(FL.edit&&!ids.has(FL.edit)) FL.edit=null;
+  for(const [id,n] of FL.nodes) if(!ids.has(id)){ n.el.remove(); FL.nodes.delete(id); }
+  if(FL.needFit&&D.nodes.length&&S.got.flows) flFit();
+  const m=D.nodes.length, a=D.edges.length;
+  $('#viewSub').textContent=m?`${m} ${m===1?'figura':'figuras'} · ${a} ${a===1?'flecha':'flechas'}`:ro?'':'Elige una figura de la lista para empezar';
+  const one=FL.sel.size===1?D.nodes.find(n=>FL.sel.has(n.id)):null; let ord=0;
+  for(const n of D.nodes){
+    const sel=FL.sel.has(n.id), ed=FL.edit===n.id, home=n.k==='zone'?FL.zones:FL.layer;
+    let N=FL.nodes.get(n.id); if(!N){ N={el:h('div',{'data-id':n.id})}; FL.nodes.set(n.id,N); } if(N.el.parentNode!==home) home.append(N.el);
+    Object.assign(N.el.style,{left:n.x+'px',top:n.y+'px',width:n.w+'px',height:n.h+'px',zIndex:++ord});
+    const cls=`fl-n k-${n.k}${sel?' sel':''}${ed?' editing':''}${FL.target===n.id||FL.link?.from===n.id?' target':''}`; if(N.el.className!==cls) N.el.className=cls;
+    const sig=JSON.stringify([n.k,n.w,n.h,n.text,n.c,ed]); if(N.sig===sig) continue;
+    const same=ed&&N.ed; N.sig=sig; N.ed=ed; N.el.style.setProperty('--c',FL_COL[n.c].v);
+    N.el.setAttribute('aria-label',flName(n)+(n.text?': '+n.text.slice(0,80):''));
+    if(same){ N.el.querySelector('.fl-sh')?.replaceWith(svgEl(flSvg(n.k,n.w,n.h))); continue; }
+    const s=flShape(n.k,n.w,n.h), box=h('div',{class:'fl-tb',style:`inset:${s.i.map(v=>flF(v)+'px').join(' ')}`});
+    if(ed) box.append(flEditor(n)); else box.append(h('div',{class:'fl-tx'+(n.text?'':' none'),text:n.text||(n.k==='ref'?'A':flName(n))}));
+    N.el.replaceChildren(svgEl(flSvg(n.k,n.w,n.h)),box);
+  }
+  flPaintLines(D); flPaintHandles(ro||FL.edit||FL.link||(FL.drag&&FL.drag.k!=='rz')?null:one); flPaintTools(D); flPaintSide(D,ro); flPaintHint(); flPaintEmpty(D,ro);
+}
+function flEditor(n){
+  const ta=h('textarea',{class:'fl-ta','aria-label':'Texto de la figura',spellcheck:'true',rows:'1',maxlength:'400',placeholder:n.k==='ref'?'A':flName(n)}); ta.value=n.text;
+  const fit=()=>{ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,ta.parentNode?.clientHeight||999)+'px'; };
+  setTimeout(()=>{ ta.focus({preventScroll:true}); ta.setSelectionRange(0,ta.value.length); fit(); },0);
+  const done=()=>{ if(FL.edit!==n.id) return; FL.edit=null; const v=ta.value.trim(), was=document.activeElement===ta; if(v!==n.text) flWrite({nodes:{[n.id]:{text:v}}}); flPaint(); if(v!==n.text) flGrow(n.id); if(was) FL.stage.focus({preventScroll:true}); };
+  ta.addEventListener('input',fit); ta.addEventListener('blur',done); ta.addEventListener('pointerdown',e=>e.stopPropagation());
+  ta.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.isComposing) return; if(e.key==='Escape'||(e.key==='Enter'&&!e.shiftKey)){ e.preventDefault(); done(); } });
+  return ta;
+}
+function flPaintLines(D){
+  const R=flRoutes(FL.bid,D); FL.routes=R; let s='', sl='';
+  for(const e of D.edges){ const r=R.get(e.id); if(!r) continue; if(FL.sel.has(e.id)) sl+=flEdgeSvg(r.pts,e.k,' sel'); else s+=flEdgeSvg(r.pts,e.k); }
+  const L=FL.drag; if(L?.k==='ln'&&L.to){ const A=D.nodes.find(n=>n.id===L.id); if(A){ const p=flAnchor(A,L.s), B=FL.target&&D.nodes.find(n=>n.id===FL.target), r=B?flRoute(A,B,L.s,D.nodes.filter(n=>n.k!=='zone'),new Map()):null; sl+=flEdgeSvg(r?r.pts:[p,[L.to.x,L.to.y]],'flow',' tmp'); } }
+  if(FL.guides) for(const g of FL.guides) sl+=`<path class="fl-g" d="M${g.join(' ')}"/>`;
+  FL.svg.innerHTML=s+sl;
+  const seen=new Set();
+  for(const e of D.edges){ const r=R.get(e.id), ed=FL.edit===e.id; if(!r||!(e.text||ed)) continue; seen.add(e.id);
+    let L=FL.labs.get(e.id); if(!L){ L={el:h('div',{'data-id':e.id})}; FL.labs.set(e.id,L); FL.lbs.append(L.el); }
+    L.el.className='fl-lb'+(FL.sel.has(e.id)?' sel':'')+(ed?' editing':''); L.el.style.left=flF(r.lab[0])+'px'; L.el.style.top=flF(r.lab[1])+'px';
+    const sig=e.text+'|'+ed; if(L.sig===sig) continue; L.sig=sig;
+    if(!ed){ L.el.replaceChildren(h('span',{text:e.text})); continue; }
+    const inp=h('input',{type:'text',maxlength:'60',value:e.text,'aria-label':'Texto de la flecha',placeholder:'Sí, No, Pide datos…',size:'14'});
+    const done=()=>{ if(FL.edit!==e.id) return; FL.edit=null; const v=inp.value.trim(), was=document.activeElement===inp; if(v!==e.text) flWrite({edges:{[e.id]:{text:v}}}); else flPaint(); if(was) FL.stage.focus({preventScroll:true}); };
+    inp.addEventListener('blur',done); inp.addEventListener('pointerdown',x=>x.stopPropagation()); inp.addEventListener('keydown',x=>{ x.stopPropagation(); if(!x.isComposing&&(x.key==='Enter'||x.key==='Escape')){ x.preventDefault(); done(); } });
+    L.el.replaceChildren(inp); setTimeout(()=>{ inp.focus({preventScroll:true}); inp.select(); },0); }
+  for(const [id,L] of FL.labs) if(!seen.has(id)){ L.el.remove(); FL.labs.delete(id); }
+}
+function flPaintHandles(n){
+  const sig=n?[n.id,n.x,n.y,n.w,n.h,n.k].join():''; if(FL.hsig===sig&&(!n||FL.top.firstChild)) return; FL.hsig=sig;
+  if(!n){ FL.top.replaceChildren(); return; }
+  const rz=[n.x+n.w,n.y+n.h], NM={t:'arriba',r:'a la derecha',b:'abajo',l:'a la izquierda'};
+  FL.top.replaceChildren(...(n.k==='zone'?[]:['t','r','b','l'].map(s=>{ const a=flAnchor(n,s), d=FL_DIR[s]; return h('span',{class:'fl-h','data-s':s,title:`Arrastra a otra figura para unirlas, o toca para agregar la que sigue ${NM[s]}`,style:`left:${flF(a[0])}px;top:${flF(a[1])}px;--dx:${d[0]};--dy:${d[1]}`,'aria-hidden':'true'}); })),
+    h('span',{class:'cv-rz','data-h':'rz',style:`left:${rz[0]-7}px;top:${rz[1]-7}px;right:auto;bottom:auto`,'aria-hidden':'true'}));
+}
+function flPaintHint(){ const L=FL.link; FL.hint.hidden=!L; if(!L){ FL.hint._s=''; return; } const s=L.k+!!L.from; if(FL.hint._s===s) return; FL.hint._s=s;
+  FL.hint.replaceChildren(flMini(L.k),h('span',{text:L.from?'Ahora toca a dónde llega.':`${FL_EDGES[L.k].n}: toca la figura de donde sale.`}),h('button',{type:'button',class:'cv-sb',onclick:()=>{ FL.link=null; flPaint(); }},'Cancelar')); }
+function flPaintEmpty(D,ro){ const show=!D.nodes.length&&!FL.drag&&!!S.got.flows; FL.empty.hidden=!show; if(!show){ if(FL.empty._ro!=null){ FL.empty._ro=null; FL.empty.replaceChildren(); } return; } if(FL.empty._ro===ro) return; FL.empty._ro=ro;
+  if(ro){ FL.empty.replaceChildren(h('b',{text:'Diagrama vacío'}),h('span',{text:'Todavía no tiene figuras.'})); return; }
+  const art=k=>{ const D=flFromEx(k); return h('span',{class:'fl-exa','aria-hidden':'true'},svgEl(flThumb('ex:'+k,D,200,104))); };
+  FL.empty.replaceChildren(h('b',{text:'¿Con qué empiezas?'}),h('span',{text:'Usa un ejemplo y cámbiale los textos, o agrega figuras de la lista.'}),
+    h('div',{class:'fl-exs'},['flow','sys'].map(k=>h('button',{type:'button',class:'fl-ex',onclick:()=>flExample(k)},art(k),h('b',{text:FL_EX[k].t}),h('small',{text:FL_EX[k].d}))))); }
+function flFromEx(k){ const X=FL_EX[k]; return {nodes:X.n.map(([id,kd,x,y,text,o])=>{ const K=FL_KINDS[kd], w=o?.w||K.w, hh=o?.h||K.h; return {id,k:kd,x:x-w/2,y:y-hh/2,w,h:hh,text,c:K.c,z:0}; }),edges:X.e.map(([a,b,kd='flow',as=null,text=''],i)=>({id:'e'+i,a,b,k:kd,as,text}))}; }
+/* a small picture of a diagram, for the floating note and the examples */
+const FL_TH=new Map();
+function flThumb(key,D,W,H){
+  const sig=JSON.stringify([D,W,H]), c=FL_TH.get(key); if(c&&c.sig===sig) return c.v;
+  const x0=Math.min(...D.nodes.map(i=>i.x))-8, y0=Math.min(...D.nodes.map(i=>i.y))-8, x1=Math.max(...D.nodes.map(i=>i.x+i.w))+8, y1=Math.max(...D.nodes.map(i=>i.y+i.h))+8, z=Math.min((W-12)/(x1-x0),(H-12)/(y1-y0),.6);
+  const R=flRoutes('th:'+key,D), e=D.edges.map(x=>R.get(x.id)?flEdgeSvg(R.get(x.id).pts,x.k):'').join(''), nd=n=>`<g class="fl-sh k-${n.k}" style="--c:${FL_COL[n.c].v}" transform="translate(${flF(n.x)} ${flF(n.y)})">${flPaths(flShape(n.k,n.w,n.h))}</g>`;
+  const v=`<svg class="fl-th" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true"><g transform="translate(${flF(W/2-(x0+x1)/2*z)} ${flF(H/2-(y0+y1)/2*z)}) scale(${z.toFixed(4)})">${D.nodes.filter(n=>n.k==='zone').map(nd).join('')}${e}${D.nodes.filter(n=>n.k!=='zone').map(nd).join('')}</g></svg>`;
+  FL_TH.set(key,{sig,v}); return v;
+}
+function flowPreview(b){ const D=flDoc(b.id); return D.nodes.length?h('span',{class:'w-cv'},svgEl(flThumb(b.id,D,272,96))):null; }
+
+/* ---- floating bar over what is selected ---- */
+function flPaintTools(Dp){
+  const T=FL.selt; if(!T) return; const D=Dp||flPinned(flDoc(FL.bid)), ns=D.nodes.filter(n=>FL.sel.has(n.id)), es=D.edges.filter(e=>FL.sel.has(e.id));
+  if(flRO()||!(ns.length+es.length)||FL.edit||FL.drag||FL.link){ T.hidden=true; return; }
+  const v=FL.view; let x,y,below;
+  if(ns.length){ const x0=Math.min(...ns.map(n=>n.x)), x1=Math.max(...ns.map(n=>n.x+n.w)); x=(x0+x1)/2*v.z+v.x; y=Math.min(...ns.map(n=>n.y))*v.z+v.y-(ns.length===1&&ns[0].k!=='zone'?20:0); below=Math.max(...ns.map(n=>n.y+n.h))*v.z+v.y+(ns.length===1?20:0); }
+  else { const r=FL.routes?.get(es[0].id); if(!r){ T.hidden=true; return; } x=r.lab[0]*v.z+v.x; y=r.lab[1]*v.z+v.y-14; below=y+28; }
+  const sig=JSON.stringify([ns.map(n=>[n.id,n.k,n.c]),es.map(e=>[e.id,e.k])]);
+  if(T._sig!==sig){ T._sig=sig; const one=ns.length+es.length===1;
+    T.replaceChildren(
+      ...(ns.length?[
+        one?h('button',{type:'button',class:'cv-sb',title:'Cambiar por otra figura',onclick:e=>{ const r=e.currentTarget.getBoundingClientRect(); flPicker(r.left,r.bottom+6,ns[0].k,k=>{ const K=FL_KINDS[k], o=flDoc(FL.bid).nodes.find(n=>n.id===ns[0].id); if(!o) return; const w=k==='zone'||o.k==='zone'||k==='ref'||o.k==='ref'?K.w:Math.max(K.w,o.w), hh=k==='zone'||o.k==='zone'||k==='ref'||o.k==='ref'?K.h:K.h;
+          FL.open=null; FL.selSig=''; flWrite({nodes:{[o.id]:{k,w,h:hh,x:flF(o.x+(o.w-w)/2),y:flF(o.y+(o.h-hh)/2),c:o.c===FL_KINDS[o.k].c?K.c:o.c}}}); flGrow(o.id); FL.stage.focus({preventScroll:true}); }); }},'Cambiar figura'):null,
+        h('span',{class:'cv-cols'},FL_COL.map((c,ci)=>h('button',{type:'button',class:'cv-col','aria-label':c.n,title:c.n,'aria-pressed':String(ns.every(n=>n.c===ci)),style:`--c:${c.v}`,onclick:()=>flWrite({nodes:Object.fromEntries(ns.map(n=>[n.id,{c:ci}]))})}))),
+        one?h('button',{type:'button',class:'cv-sb',title:'Cambiar el texto (doble clic o Enter)',onclick:()=>{ FL.edit=ns[0].id; flNear(ns[0].id); flPaint(); }},'Texto'):null,
+        h('button',{type:'button',class:'cv-sb',title:'Duplicar (Ctrl+D)',onclick:flDuplicate},'Duplicar')]:[
+        h('span',{class:'cv-seg'},Object.entries(FL_EDGES).map(([k,E])=>h('button',{type:'button',class:'cv-sb','aria-pressed':String(es.every(e=>e.k===k)),title:E.d,onclick:()=>flWrite({edges:Object.fromEntries(es.map(e=>[e.id,{k}]))})},E.n))),
+        one?h('button',{type:'button',class:'cv-sb',title:'Escribir sobre la flecha (doble clic o Enter)',onclick:()=>{ FL.edit=es[0].id; flPaint(); }},'Texto'):null,
+        h('button',{type:'button',class:'cv-sb',title:'Que apunte al otro lado',onclick:()=>flWrite({edges:Object.fromEntries(flDoc(FL.bid).edges.filter(e=>FL.sel.has(e.id)).map(e=>[e.id,{a:e.b,b:e.a,as:null}]))})},'Voltear')]),
+      h('button',{type:'button',class:'cv-sb danger','aria-label':'Eliminar',title:'Eliminar (Supr)',onclick:flDelete},svgEl(ICON_TRASH))); }
+  T.hidden=false; const w=T.offsetWidth||300, H=T.offsetHeight, W=FL.stage.clientWidth, SH=FL.stage.clientHeight;
+  let top=y-H-14; if(top<8) top=below+14+H<SH-8?below+14:8;
+  T.style.left=Math.max(8,Math.min(W-w-8,x-w/2))+'px'; T.style.top=Math.max(8,Math.min(SH-H-8,top))+'px';
+}
+/* choose a figure from a small grid */
+function flPicker(x,y,cur,run,onClose){
+  closeMenu(); const g=FL_KINDS[cur]?.g==='sys'?['sys','flow']:['flow','sys'];
+  const close=()=>{ closeMenu(); };
+  const m=h('div',{class:'menu glass fl-pick',role:'menu','aria-label':'Elegir figura'},g.map(k=>[h('span',{class:'fl-pt',text:FL_TABS.find(t=>t[0]===k)[1]}),h('div',{class:'fl-pg'},Object.entries(FL_KINDS).filter(([,K])=>K.g===k).map(([id,K])=>h('button',{type:'button',role:'menuitem',title:K.d,class:id===cur?'on':null,onclick:()=>{ onClose=null; close(); run(id); }},flMini(id),h('span',{text:K.n}))))]).flat());
+  const sc=h('div',{class:'menu-scrim',onclick:close}); document.body.append(sc,m);
+  m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,x))+'px'; m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-8,y))+'px';
+  const onKey=e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); FL.stage?.focus({preventScroll:true}); } }; document.addEventListener('keydown',onKey,true);
+  MENU={m,sc,off:()=>{ document.removeEventListener('keydown',onKey,true); onClose?.(); }}; m.querySelector('.on')?.focus()||m.querySelector('button')?.focus();
+}
+
+/* ---- list of figures: each one says what it is for; it opens on the one you select in the diagram ---- */
+function flPaintSide(D,ro){
+  const one=FL.sel.size===1?(D.nodes.find(n=>FL.sel.has(n.id))||D.edges.find(e=>FL.sel.has(e.id))):null, ss=one?one.id+one.k:''; let jump=false;
+  if(ss!==FL.selSig){ FL.selSig=ss; if(one){ FL.open=one.k; FL.tab=FL_KINDS[one.k]?.g||'more'; jump=true; } }
+  if(!FL_TABS.some(t=>t[0]===FL.tab)) FL.tab='flow';
+  FL.el.classList.toggle('noside',!FL.sideOn); FL.showBtn.hidden=FL.sideOn; const lab=ro?'Qué significa cada figura':'Figuras'; if(FL.showBtn.textContent!==lab) FL.showBtn.textContent=lab;
+  if(!FL.sideOn) return;
+  const used=ro?[...Object.keys(FL_KINDS).filter(k=>D.nodes.some(n=>n.k===k)),...Object.keys(FL_EDGES).filter(k=>D.edges.some(e=>e.k===k))]:null;
+  const sig=JSON.stringify([ro,FL.tab,FL.open,used,FL.link?.k]); if(FL.sideSig===sig&&FL.side.firstChild) return;
+  const old=FL.side.querySelector('.fl-list'), st=old&&FL.sideTab===FL.tab?old.scrollTop:0; FL.sideSig=sig; FL.sideTab=FL.tab;
+  const row=k=>{ const K=FL_KINDS[k]||FL_EDGES[k], edge=!!FL_EDGES[k], open=FL.open===k, id='flx-'+k;
+    const inner=[h('span',{class:'fl-ic'},flMini(k)),h('span',{class:'fl-rt'},h('b',{text:K.n}),h('small',{text:K.d}))];
+    const r=h('div',{class:'fl-row'+(FL.open===k?' on':'')+(FL.link?.k===k?' use':''),'data-k':k},
+      h('div',{class:'fl-rh'},ro?h('div',{class:'fl-add'},inner):h('button',{type:'button',class:'fl-add',title:edge?'Toca para unir dos figuras con esta flecha':'Toca o arrastra al diagrama para agregarla',onclick:()=>edge?flUseEdge(k):flTapAdd(k)},inner),
+        ro?null:h('button',{type:'button',class:'fl-q','aria-expanded':String(open),'aria-controls':id,'aria-label':(open?'Cerrar el ejemplo de ':'Ver un ejemplo de ')+K.n,title:open?'Cerrar':'Ver un ejemplo',onclick:()=>{ FL.open=open?null:k; flPaint(); FL.side.querySelector(`.fl-row[data-k="${k}"] .fl-q`)?.focus({preventScroll:true}); }},svgEl('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg>'))),
+      open?h('div',{class:'fl-more',id},h('p',{},h('b',{text:'Ejemplo: '}),K.ej),ro?null:h('p',{},h('b',{text:'Consejo: '}),K.tip)):null);
+    if(!ro&&!edge) flRowDrag(r.querySelector('.fl-add'),k); return r; };
+  const list=h('div',{class:'fl-list'}); 
+  if(ro) list.append(...(used.length?used.map(row):[h('p',{class:'fl-none',text:'Cuando tenga figuras, aquí dirá qué significa cada una.'})]));
+  else if(FL.tab==='more') list.append(h('p',{class:'fl-cap',text:'Flechas'}),...Object.keys(FL_EDGES).map(row),h('p',{class:'fl-cap',text:'Para ordenar'}),...Object.keys(FL_KINDS).filter(k=>FL_KINDS[k].g==='more').map(row));
+  else list.append(...Object.keys(FL_KINDS).filter(k=>FL_KINDS[k].g===FL.tab).map(row));
+  FL.side.replaceChildren(h('div',{class:'fl-sh-h'},ro?h('h2',{text:'Qué significa cada figura'}):h('div',{class:'seg fl-tabs',role:'group','aria-label':'Tipo de figura'},FL_TABS.map(([k,n])=>h('button',{type:'button','aria-pressed':String(FL.tab===k),onclick:()=>{ FL.tab=k; store.set('fl:tab:'+FL.bid,k); flPaint(); FL.side.querySelector('.fl-tabs [aria-pressed="true"]')?.focus({preventScroll:true}); }},n))),
+      h('button',{type:'button',class:'ibtn fl-hide','aria-label':'Ocultar la lista',title:'Ocultar la lista',onclick:()=>flSetSide(false)},svgEl('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'))),list);
+  list.scrollTop=st; if(jump||FL.open) { const r=list.querySelector('.fl-row.on'); if(r){ const t=r.offsetTop-list.offsetTop, b=t+r.offsetHeight; if(t<list.scrollTop) list.scrollTop=t-6; else if(b>list.scrollTop+list.clientHeight) list.scrollTop=b-list.clientHeight+6; } }
+}
+function flTapAdd(k){ if(FL.noTap){ FL.noTap=false; return; } FL.link=null; if(flPhone()) FL.sideOn=false; const r=FL.stage.getBoundingClientRect(), last=FL.sel.size===1&&flDoc(FL.bid).nodes.find(n=>FL.sel.has(n.id)&&n.k!=='zone'); let at=flToWorld(r.left+r.width/2,r.top+r.height/2);
+  /* right under the selected one, so a list of steps lines up by itself */
+  if(last&&k!=='zone'&&k!=='note') at={x:last.x+last.w/2,y:last.y+last.h+64+FL_KINDS[k].h/2}; flAdd(k,at,{on:!!last}); }
+function flUseEdge(k){ const D=flDoc(FL.bid), es=D.edges.filter(e=>FL.sel.has(e.id)), ns=[...FL.sel].filter(id=>D.nodes.some(n=>n.id===id&&n.k!=='zone'));
+  if(es.length&&!ns.length){ flWrite({edges:Object.fromEntries(es.map(e=>[e.id,{k}]))}); return; }
+  if(ns.length===2){ flLink(ns[0],ns[1],k); return; }
+  if(D.nodes.filter(n=>n.k!=='zone').length<2){ toast('Primero agrega dos figuras para unirlas.'); return; }
+  FL.link=FL.link?.k===k?null:{k,from:ns.length===1?ns[0]:null}; if(flPhone()) FL.sideOn=false; flPaint(); }
+/* drag a figure out of the list with the mouse; on touch the list scrolls and a tap adds it */
+function flRowDrag(btn,k){
+  btn.addEventListener('pointerdown',e=>{ if(e.button!==0||e.pointerType==='touch') return; const x0=e.clientX, y0=e.clientY; let g=null; FL.noTap=false;
+    const mv=m=>{ if(!g){ if(Math.hypot(m.clientX-x0,m.clientY-y0)<6) return; const K=FL_KINDS[k], z=FL.view.z; g=h('div',{class:'fl-ghost',style:`--c:${FL_COL[K.c].v};width:${K.w}px;height:${K.h}px;scale:${z}`},svgEl(flSvg(k,K.w,K.h))); document.body.append(g); document.body.classList.add('fl-dragging'); }
+      g.style.left=m.clientX+'px'; g.style.top=m.clientY+'px'; };
+    const end=m=>{ removeEventListener('pointermove',mv); removeEventListener('pointerup',end); removeEventListener('pointercancel',end); if(!g) return; g.remove(); document.body.classList.remove('fl-dragging'); FL.noTap=true; setTimeout(()=>{ FL.noTap=false; },0);
+      const r=FL.stage.getBoundingClientRect(); if(m.type==='pointerup'&&m.clientX>r.left&&m.clientX<r.right&&m.clientY>r.top&&m.clientY<r.bottom){ FL.link=null; flAdd(k,flToWorld(m.clientX,m.clientY),{exact:true}); } };
+    addEventListener('pointermove',mv); addEventListener('pointerup',end); addEventListener('pointercancel',end); });
+  btn.addEventListener('dragstart',e=>e.preventDefault());
+}
+
+/* ---- pointer and keyboard ---- */
+function flHitEdge(w){ let best=null, bd=9/FL.view.z; for(const [id,r] of FL.routes||[]) for(let i=1;i<r.pts.length;i++){ const [px,py]=r.pts[i-1], [qx,qy]=r.pts[i], dx=qx-px, dy=qy-py, t=Math.max(0,Math.min(1,((w.x-px)*dx+(w.y-py)*dy)/(dx*dx+dy*dy||1))), d=Math.hypot(w.x-px-t*dx,w.y-py-t*dy); if(d<bd){ bd=d; best=id; } } return best; }
+function flAt(t,w){ const el=t?.closest?.('.fl-n,.fl-lb'), id=el&&FL.el.contains(el)?el.dataset.id:null; if(id&&!el.classList.contains('k-zone')) return id; return flHitEdge(w)||id; }
+function flNodeAt(cx,cy,not){ const el=document.elementsFromPoint(cx,cy).map(x=>x.closest?.('.fl-n')).find(x=>x&&FL.el.contains(x)&&x.dataset.id!==not&&!x.classList.contains('k-zone')); return el?.dataset.id||null; }
+/* line up with the middle of the other figures while moving */
+function flAlign(n,x,y,skip){ const tol=7/FL.view.z, cx=x+n.w/2, cy=y+n.h/2; let gx=null, gy=null, bx=tol, by=tol; for(const o of flDoc(FL.bid).nodes){ if(skip.has(o.id)||o.k==='zone') continue; const ox=o.x+o.w/2, oy=o.y+o.h/2; if(Math.abs(ox-cx)<bx){ bx=Math.abs(ox-cx); gx=o; } if(Math.abs(oy-cy)<by){ by=Math.abs(oy-cy); gy=o; } }
+  const nx=gx?gx.x+gx.w/2-n.w/2:flSnap(cx)-n.w/2, ny=gy?gy.y+gy.h/2-n.h/2:flSnap(cy)-n.h/2, G=[]; if(gx){ const X=gx.x+gx.w/2; G.push([X,Math.min(gx.y,ny)-20,X,Math.max(gx.y+gx.h,ny+n.h)+20]); } if(gy){ const Y=gy.y+gy.h/2; G.push([Math.min(gy.x,nx)-20,Y,Math.max(gy.x+gy.w,nx+n.w)+20,Y]); } return {x:nx,y:ny,G}; }
+function flEvents(){
+  const el=FL.stage, ptrs=new Map(), UI='.cv-zoom,.cv-selt,.fl-ta,.fl-show,.fl-empty,.fl-hint,.fl-lb input'; let pinch=null, raf=0;
+  const soon=()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; flPaint(); }); };
+  el.addEventListener('pointerdown',e=>{
+    if(e.target.closest(UI)) return;
+    el.focus({preventScroll:true}); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:FL.view.z}; FL.drag=null; FL.pins.clear(); FL.target=null; FL.guides=null; flPaint(); return; }
+    const pan=()=>{ FL.drag={k:'pan',x:e.clientX,y:e.clientY,v:{...FL.view}}; el.setPointerCapture(e.pointerId); el.classList.add('panning'); };
+    if(e.button===1){ e.preventDefault(); pan(); return; } if(e.button!==0) return;
+    const ro=flRO(), w=flToWorld(e.clientX,e.clientY), hs=e.target.closest('.fl-h'), rz=e.target.dataset?.h==='rz', D=flDoc(FL.bid);
+    if(!ro&&hs&&FL.sel.size===1){ FL.drag={k:'ln',id:[...FL.sel][0],s:hs.dataset.s,x:e.clientX,y:e.clientY,to:null}; el.setPointerCapture(e.pointerId); return; }
+    if(!ro&&rz&&FL.sel.size===1){ const n=D.nodes.find(i=>i.id===[...FL.sel][0]); if(n){ FL.drag={k:'rz',id:n.id,w0:n.w,h0:n.h,x:e.clientX,y:e.clientY}; el.setPointerCapture(e.pointerId); } return; }
+    const id=flAt(e.target,w), n=D.nodes.find(i=>i.id===id);
+    if(FL.link){ if(n&&n.k!=='zone'){ if(!FL.link.from) FL.link.from=id; else if(FL.link.from!==id){ const L=FL.link; FL.link=null; flLink(L.from,id,L.k); } flPaint(); return; } if(!id||n){ pan(); return; } }
+    if(id){
+      if(e.shiftKey||e.ctrlKey||e.metaKey){ FL.sel.has(id)?FL.sel.delete(id):FL.sel.add(id); flPaint(); return; }
+      if(!FL.sel.has(id)) FL.sel=new Set([id]);
+      if(ro||!n){ if(ro) pan(); flPaint(); return; }
+      const mv=flMoveSet(FL.sel); FL.drag={k:'move',id,x:e.clientX,y:e.clientY,skip:mv,start:new Map(D.nodes.filter(i=>mv.has(i.id)).map(i=>[i.id,i])),moved:false}; el.setPointerCapture(e.pointerId); flPaint(); return; }
+    if(e.shiftKey&&!ro){ FL.drag={k:'band',x:e.clientX,y:e.clientY,base:new Set(FL.sel)}; el.setPointerCapture(e.pointerId); return; }
+    if(FL.sel.size){ FL.sel.clear(); flPaint(); }
+    pan();
+  });
+  el.addEventListener('pointermove',e=>{
+    if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&ptrs.size===2){ const [a,b]=[...ptrs.values()]; flZoomAt(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,(a.x+b.x)/2,(a.y+b.y)/2); return; }
+    const d=FL.drag; if(!d) return; const z=FL.view.z, dx=(e.clientX-d.x)/z, dy=(e.clientY-d.y)/z;
+    if(d.k==='pan'){ FL.view.x=d.v.x+e.clientX-d.x; FL.view.y=d.v.y+e.clientY-d.y; flApplyView(); flPaintTools(); return; }
+    if(d.k==='ln'){ if(!d.to&&Math.hypot(dx,dy)*z<5) return; d.to=flToWorld(e.clientX,e.clientY); FL.target=flNodeAt(e.clientX,e.clientY,d.id); soon(); return; }
+    if(d.k==='rz'){ const n=flDoc(FL.bid).nodes.find(i=>i.id===d.id); if(!n) return; let w=Math.max(n.k==='zone'?120:56,flSnap(d.w0+dx)), hh=Math.max(n.k==='zone'?90:44,flSnap(d.h0+dy)); if(n.k==='ref') w=hh=Math.max(44,Math.min(w,hh)); FL.pins.set(d.id,{w,h:hh}); d.moved=true; soon(); return; }
+    if(d.k==='move'){ if(!d.moved&&Math.hypot(dx,dy)*z<4) return; d.moved=true; const n=d.start.get(d.id), p=flAlign(n,n.x+dx,n.y+dy,d.skip), ax=p.x-n.x, ay=p.y-n.y; FL.guides=n.k==='zone'?null:p.G; for(const [id,s] of d.start) FL.pins.set(id,{x:s.x+ax,y:s.y+ay}); soon(); return; }
+    if(d.k==='band'){ const r=el.getBoundingClientRect(), x0=Math.min(d.x,e.clientX), y0=Math.min(d.y,e.clientY), x1=Math.max(d.x,e.clientX), y1=Math.max(d.y,e.clientY); Object.assign(FL.band.style,{left:(x0-r.left)+'px',top:(y0-r.top)+'px',width:(x1-x0)+'px',height:(y1-y0)+'px'}); FL.band.hidden=false;
+      const a=flToWorld(x0,y0), b=flToWorld(x1,y1); FL.sel=new Set(d.base); flDoc(FL.bid).nodes.forEach(n=>{ if(n.k==='zone'?(n.x>=a.x&&n.y>=a.y&&n.x+n.w<=b.x&&n.y+n.h<=b.y):(n.x<b.x&&n.x+n.w>a.x&&n.y<b.y&&n.y+n.h>a.y)) FL.sel.add(n.id); }); soon(); }
+  });
+  const end=e=>{
+    ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; const d=FL.drag; if(!d) return; FL.drag=null; FL.guides=null; el.classList.remove('panning'); const up=e.type==='pointerup';
+    if(d.k==='pan'){ flSaveView(); flPaintTools(); return; }
+    if(d.k==='band'){ FL.band.hidden=true; flPaint(); return; }
+    if(d.k==='move'||d.k==='rz'){ const p={}; if(up&&d.moved) for(const [id,q] of FL.pins) p[id]={...q}; FL.pins.clear(); if(Object.keys(p).length) flWrite({nodes:p}); else flPaint(); return; }
+    if(d.k==='ln'){ const to=up&&d.to?flNodeAt(e.clientX,e.clientY,d.id):null; FL.target=null; flPaint(); if(!up) return; if(to){ flLink(d.id,to,'flow',d.s); return; }
+      const A=flDoc(FL.bid).nodes.find(n=>n.id===d.id); if(!A) return; const at=d.to; flPicker(e.clientX+(d.s==='l'?-300:8),e.clientY+8,A.k,k=>{ if(at) flAdd(k,at,{from:{id:d.id,s:d.s}}); else flNext(d.id,d.s,k); }); }
+  };
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  el.addEventListener('dblclick',e=>{ const t=document.elementFromPoint(e.clientX,e.clientY)||e.target; if(flRO()||t.closest(UI+',button,.fl-h')) return; const id=flAt(t,flToWorld(e.clientX,e.clientY)); if(id){ FL.sel=new Set([id]); FL.edit=id; flPaint(); return; }
+    const at=flToWorld(e.clientX,e.clientY); flPicker(e.clientX+8,e.clientY+8,FL.tab==='sys'?'app':'proc',k=>flAdd(k,at)); });
+  el.addEventListener('wheel',e=>{ if(e.target.closest('.fl-empty')) return; e.preventDefault(); if(e.ctrlKey||e.metaKey){ flZoomAt(FL.view.z*Math.exp(-e.deltaY*.0022),e.clientX,e.clientY); return; } FL.view.x-=e.deltaX; FL.view.y-=e.deltaY; flApplyView(); flPaintTools(); flSaveView(); },{passive:false});
+  el.addEventListener('keydown',e=>{ if(FL.edit||e.target!==el) return; const ro=flRO(), mod=e.ctrlKey||e.metaKey, k=e.key.toLowerCase();
+    if(e.key==='Escape'&&(FL.link||FL.sel.size)){ e.preventDefault(); e.stopPropagation(); if(FL.link) FL.link=null; else FL.sel.clear(); flPaint(); return; }
+    if(mod&&k==='a'){ e.preventDefault(); FL.sel=new Set(flDoc(FL.bid).nodes.map(n=>n.id)); flPaint(); return; }
+    if(ro) return;
+    if((e.key==='Delete'||e.key==='Backspace')&&FL.sel.size){ e.preventDefault(); flDelete(); return; }
+    if(mod&&k==='d'){ e.preventDefault(); flDuplicate(); return; }
+    if(e.key==='Enter'&&FL.sel.size===1){ e.preventDefault(); FL.edit=[...FL.sel][0]; flPaint(); return; }
+    if(/^Arrow/.test(e.key)&&FL.sel.size){ const st=e.shiftKey?40:8, dx=e.key==='ArrowLeft'?-st:e.key==='ArrowRight'?st:0, dy=e.key==='ArrowUp'?-st:e.key==='ArrowDown'?st:0, mv=flMoveSet(FL.sel), p={}; flDoc(FL.bid).nodes.forEach(n=>{ if(mv.has(n.id)) p[n.id]={x:n.x+dx,y:n.y+dy}; }); if(Object.keys(p).length){ e.preventDefault(); flWrite({nodes:p}); } } });
+}
+BI.flow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="5" rx="2.5"/><path d="M12 7.5v3M12 10.5l4.5 4-4.5 4-4.5-4zM12 18.5v3M16.5 14.5H21v4"/></svg>';
+TART.flow=(()=>{ const f=(x,y,k,w,hh,c)=>`<g transform="translate(${x} ${y})" fill="${c}" fill-opacity=".34" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"><path d="${flShape(k,w,hh).p}"/>${flShape(k,w,hh).x?`<path fill="none" d="${flShape(k,w,hh).x}"/>`:''}</g>`;
+  return `<svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M44 21v8M66 51h22M108 40V27"/><path d="m40.500 26 3.500 4 3.500-4M85 47.500l4 3.500-4 3.500M104.500 30l3.500-4 3.500 4"/></g>${f(20,7,'start',48,14,'#2fa96b')}${f(20,31,'dec',48,40,'#e39a14')}<path d="M93 42h32q3 0 3 3v13q0 3-3 3H93q-3 0-3-3V45q0-3 3-3z" fill="#4a8ff0" fill-opacity=".34" stroke="#4a8ff0" stroke-width="1.8"/>${f(92,4,'db',32,21,'#149fb0')}</svg>`; })();
+TEMPLATES.splice(TEMPLATES.findIndex(t=>t.type==='canvas')+1,0,{type:'flow',name:'Diagrama de flujo',desc:'Pasos de un proceso o partes de un sistema. Te explica para qué es cada figura.',title:'Diagrama',ready:true});
+
 /* ---------- boot ---------- */
 applyPrefs(); makeBubbles(); buildFilters(); tick(); setInterval(tick,30000);
 setView(['list','graph'].includes(S.view)?S.view:'board');
@@ -8365,6 +8952,7 @@ $('#rFilter').onclick=e=>{ const f=$('#filters'); f.hidden=!f.hidden; e.currentT
   db.collection('sheets').onSnapshot(snap=>{ const m={}; snap.docs.forEach(d=>{ m[d.id]=d.data(); }); S.sheets=m; settleSheets(); renderSoon(); },()=>{});
   db.collection('canvas').onSnapshot(snap=>{ const m={}; snap.docs.forEach(d=>{ m[d.id]=d.data(); }); S.canvas=m; S.got.canvas=true; CVS.settle(); renderSoon(); },()=>{});
   db.collection('venns').onSnapshot(snap=>{ const m={}; snap.docs.forEach(d=>{ m[d.id]=d.data(); }); S.venns=m; S.got.venns=true; VNS.settle(); renderSoon(); },()=>{});
+  db.collection('flows').onSnapshot(snap=>{ const m={}; snap.docs.forEach(d=>{ m[d.id]=d.data(); }); S.flows=m; S.got.flows=true; FLS.settle(); renderSoon(); },()=>{ S.got.flows=true; renderSoon(); });
   db.collection('styles').onSnapshot(snap=>{ const m={}; snap.docs.forEach(d=>{ m[d.id]=d.data(); }); S.styles=m; S.got.styles=true; STY.settle(); renderSoon(); },()=>{ S.got.styles=true; renderSoon(); });
   db.collection('ties').onSnapshot(snap=>{ S.ties=snap.docs.map(d=>({id:d.id,...d.data()})); S.ties.forEach(t=>delete LOCAL.ties[t.id]); renderSoon(); },()=>{});
   db.collection('groups').onSnapshot(snap=>{ S.groups=snap.docs.map(d=>({id:d.id,...d.data()})); S.groups.forEach(g=>delete LOCAL.groups[g.id]); got.g=true; done(); renderSoon(); },onErr);
